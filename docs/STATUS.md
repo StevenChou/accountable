@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜圖解建立練習 repo
+
+- 用 Diagram Design 的 Steps 圖標出 `cd ..` 後的位置、`git init -b main demo` 的各部分、同層的兩個資料夾，以及第一次提交後的 `main → C1`。[建立練習 repo](../notes/week2day1.html#step-1)
+- 用講義指令在暫存 repo 驗證資料夾位置、初始分支和第一次提交。以 Chrome 核對桌面與 320px 的離線圖解、指令複製及勾選保存。完整檢查的 99 項測試全數通過。
+
 ## 2026-11-29｜新增 worktree 四步互動圖解
 
 - 以四張可切換的 Diagram Design 架構圖對照工作目錄、分支指向和共用的 Git 提交。加入可展開答案的 checkout 小題，連到練習第 4 步。[Worktree 四步圖解](../notes/week2day1.html#worktree)

@@ -131,8 +131,9 @@ h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
 }
 .worktree-choices label:has(:checked) { background: var(--bg); border-color: var(--link); font-weight: 700; }
 .worktree-choices input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--link); }
-.worktree-snapshot svg { min-width: 0; max-width: 432px; margin-inline: auto; }
+.worktree-snapshot svg, .init-diagram svg { min-width: 0; max-width: 432px; margin-inline: auto; }
 .worktree-snapshot figcaption { padding: 8px 10px; border-top: 1px solid var(--rule); }
+.diagram.init-diagram .svg-detail { font-size: 18px; }
 .diagram svg .worktree-label { font-size: 18px; }
 .diagram svg .worktree-commit { font: 700 18px var(--mono); }
 .worktree-store { fill: var(--bg); stroke: var(--muted); }
@@ -703,6 +704,47 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <pre><code>cd ..
 git init -b main demo</code></pre>
       </div>
+      <figure class="diagram init-diagram">
+        <!-- Diagram Design: Steps. One vertical rail keeps the sequence readable on phones. -->
+        <svg viewBox="0 0 360 402" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="init-diagram-title" aria-describedby="init-diagram-desc">
+          <title id="init-diagram-title">從 accountable 建立 demo 的第一筆提交</title>
+          <desc id="init-diagram-desc">cd .. 把終端機移到 accountable 的上一層。git init 在 demo 建立 Git repo，-b main 指定初始分支名稱，demo 是目標資料夾。accountable 和 demo 位於同一層，demo 裡有 .git。第一次提交 README.md 之後，main 才指向 C1。</desc>
+
+          <path d="M 24,36 V 332" class="diagram-edge"/>
+          <rect x="8" y="8" width="32" height="32" rx="4" class="diagram-node"/>
+          <rect x="8" y="76" width="32" height="32" rx="4" class="diagram-focus"/>
+          <rect x="8" y="308" width="32" height="32" rx="4" class="diagram-node"/>
+          <g text-anchor="middle">
+            <text x="24" y="30" class="svg-detail svg-mono">01</text>
+            <text x="24" y="100" class="svg-detail svg-mono svg-accent">02</text>
+            <text x="24" y="330" class="svg-detail svg-mono">03</text>
+          </g>
+
+          <text x="56" y="30" class="svg-step svg-mono">cd ..</text>
+          <text x="56" y="55" class="svg-detail">從 <tspan class="svg-mono">accountable</tspan> 回到上一層</text>
+
+          <text x="56" y="100" class="svg-step svg-mono svg-accent">git init -b main demo</text>
+          <g class="svg-mono">
+            <text x="56" y="129" class="svg-detail">git init</text>
+            <text x="56" y="154" class="svg-detail">-b main</text>
+            <text x="56" y="179" class="svg-detail">demo</text>
+          </g>
+          <text x="160" y="129" class="svg-detail">建立 Git repo</text>
+          <text x="160" y="154" class="svg-detail">初始分支叫 <tspan class="svg-mono">main</tspan></text>
+          <text x="160" y="179" class="svg-detail">指定目標資料夾</text>
+          <rect x="56" y="196" width="296" height="96" rx="6" fill="var(--bg)" stroke="var(--muted)"/>
+          <text x="68" y="219" class="svg-detail">上一層資料夾</text>
+          <path d="M 72,229 V 272 H 92 M 72,249 H 92" class="diagram-edge"/>
+          <text x="102" y="255" class="svg-detail svg-mono">accountable/</text>
+          <text x="102" y="278" class="svg-detail svg-mono">demo/</text>
+          <text x="170" y="278" class="svg-detail">裡有 <tspan class="svg-mono">.git</tspan></text>
+
+          <text x="56" y="330" class="svg-step">第一次提交</text>
+          <text x="56" y="355" class="svg-detail">儲存 <tspan class="svg-mono">README.md</tspan> 的狀態</text>
+          <text x="56" y="382" class="svg-step svg-mono">main → C1</text>
+        </svg>
+        <figcaption class="fine">初始化後，終端機仍在上一層。<code>demo</code> 是第一個 worktree，裡面的 <code>.git</code> 存放 Git 資料。進入 <code>demo</code> 依下方步驟完成第一次提交後，<code>main</code> 就會指向 <a href="#worktree">四步圖解中的 <code>C1</code></a>。 <a href="https://git-scm.com/docs/git-init">Git init 官方文件</a></figcaption>
+      </figure>
       <p>在 VS Code 開啟 <code>demo</code> 資料夾，新建 <code>README.md</code>，輸入 <code># Demo</code> 並儲存。在該視窗的終端機提交。</p>
       <div class="code">
         <div class="code-head"><span>終端機 · demo / main</span><button class="copy" type="button" hidden>複製</button></div>

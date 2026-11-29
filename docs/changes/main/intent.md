@@ -19,3 +19,5 @@
 在 `main` 驗證時，說明查目前目錄、讀共用提交與切換分支各自會得到什麼結果。用白話解釋「簽出」，讓初學者理解 Git 為何會擋下已在另一個 worktree 使用的分支。
 
 合併並清理時，讓學員辨識移動 `main`、移除工作目錄與刪除分支名稱分別改變哪一項，以及如何確認提交已保留在 `main` 上。
+
+在 Anthropic 交接循環之後加入一則學員案例。取 VerbodhDev 在 `community_contributions/verbodh-pte/copilot-and-hubspot-import.md` 寫下的六則心得中與階段交接有關的四則，標出各自落在哪個階段，讓學員把循環圖對到實際發生的缺口。原文不修改，另外兩則留給 Day 3 與 Day 5 的筆記。

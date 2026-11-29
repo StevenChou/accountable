@@ -166,6 +166,8 @@ h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
 .lifecycle-table tbody tr:last-child > *, .lifecycle-table [data-last-row] { border-bottom: 0; }
 .lifecycle-table .shared-build { color: var(--diagram-accent); background: var(--diagram-tint); font-weight: 700; }
 .stage-detail { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
+.case-table th:first-child, .case-table td:nth-child(2) { white-space: nowrap; }
+.case-table td:nth-child(3) { min-width: 18em; }
 
 .progress-status { display: grid; gap: 5px; }
 .progress-total { font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -264,6 +266,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <li><a href="#team-sdlc">團隊如何使用 AI SDLC</a></li>
         <li><a href="#lifecycle-comparison">五套流程對照</a></li>
         <li><a href="#anthropic-loop">Anthropic 交接循環</a></li>
+        <li><a href="#handoff-case">學員案例</a></li>
         <li><a href="#aws-team-mode">AWS 團隊模式</a></li>
         <li><a href="#worktree">兩個 worktree 共用 Git 歷史</a></li>
         <li><a href="#progress">練習進度</a></li>
@@ -283,6 +286,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <li><a href="#team-sdlc">團隊如何使用 AI SDLC</a></li>
         <li><a href="#lifecycle-comparison">五套流程對照</a></li>
         <li><a href="#anthropic-loop">Anthropic 交接循環</a></li>
+        <li><a href="#handoff-case">學員案例</a></li>
         <li><a href="#aws-team-mode">AWS 團隊模式</a></li>
         <li><a href="#worktree">兩個 worktree 共用 Git 歷史</a></li>
         <li><a href="#progress">練習進度</a></li>
@@ -446,6 +450,103 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <figcaption class="fine">Plan 留下 <code>intent.md</code>，Design 留下 <code>spec.md</code>，Build 交付 <code>plan.md</code> 與程式碼，Test 留下測試結果，Deploy 交接已審查的 PR，Maintain 記錄事件。營運問題可成為下一輪的 <code>intent.md</code>。</figcaption>
       </figure>
       <p class="fine"><a href="week1day5-claude-code.html#step-6">回顧 Week 1 Day 5 的 intent</a> · <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">Anthropic 原始指南</a></p>
+    </section>
+
+    <section class="panel" id="handoff-case">
+      <h2>學員案例：四則心得落在哪個階段</h2>
+      <p>學員 VerbodhDev 在 Accountable 上加了 Copilot 和 HubSpot 匯入，兩項變更都走完六個階段，並寫下六則給下一位學員的心得。Copilot 是 Week 2 Day 5 的 capstone，CRM 匯入是同一天的作業。其中四則可以對到上一張圖的階段。</p>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Steps. One vertical rail lists the six stages, and one return route marks the review against the spec. -->
+        <svg viewBox="0 0 360 472" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="case-diagram-title" aria-describedby="case-diagram-desc">
+          <title id="case-diagram-title">四則心得在六個階段的位置</title>
+          <desc id="case-diagram-desc">六個階段由上到下排列。心得 1 在 Design：寫 spec 前先看真實匯出檔。Build 漏掉 spec 承諾的兩項預覽欄位。心得 2 和心得 4 在 Test：用真實檔案手動試，以及讓測試先失敗一次。心得 5 在 Deploy：reviewer 對照 Design 留下的 spec.md，查到 Build 漏掉的兩項。Plan 與 Maintain 沒有對應的心得。</desc>
+          <defs>
+            <marker id="case-return" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+            </marker>
+          </defs>
+
+          <path d="M 56,36 V 436" class="diagram-edge"/>
+          <path d="M 40,344 H 24 Q 16,344 16,336 V 88 Q 16,80 24,80 H 40"
+                class="diagram-edge diagram-return" marker-end="url(#case-return)"/>
+          <rect x="40" y="8" width="32" height="32" rx="4" class="diagram-node"/>
+          <rect x="40" y="64" width="32" height="32" rx="4" class="diagram-node"/>
+          <rect x="40" y="144" width="32" height="32" rx="4" class="diagram-node"/>
+          <rect x="40" y="224" width="32" height="32" rx="4" class="diagram-node"/>
+          <rect x="40" y="328" width="32" height="32" rx="4" class="diagram-focus"/>
+          <rect x="40" y="432" width="32" height="32" rx="4" class="diagram-node"/>
+          <g text-anchor="middle" class="svg-mono">
+            <text x="56" y="30" class="svg-detail">01</text>
+            <text x="56" y="86" class="svg-detail">02</text>
+            <text x="56" y="166" class="svg-detail">03</text>
+            <text x="56" y="246" class="svg-detail">04</text>
+            <text x="56" y="350" class="svg-detail svg-accent">05</text>
+            <text x="56" y="454" class="svg-detail">06</text>
+          </g>
+
+          <text x="88" y="30" class="svg-step">Plan</text>
+
+          <text x="88" y="86" class="svg-step">Design <tspan class="svg-detail svg-mono" font-weight="400">spec.md</tspan></text>
+          <text x="88" y="111" class="svg-detail"><tspan class="svg-mono">1</tspan> · 寫 spec 前先看真實匯出檔</text>
+
+          <text x="88" y="166" class="svg-step">Build</text>
+          <text x="88" y="191" class="svg-detail">漏掉 spec 承諾的兩項預覽欄位</text>
+
+          <text x="88" y="246" class="svg-step">Test</text>
+          <text x="88" y="271" class="svg-detail"><tspan class="svg-mono">2</tspan> · 用真實檔案手動試</text>
+          <text x="88" y="296" class="svg-detail"><tspan class="svg-mono">4</tspan> · 讓測試先失敗一次</text>
+
+          <text x="88" y="350" class="svg-step svg-accent">Deploy</text>
+          <text x="88" y="375" class="svg-detail svg-accent"><tspan class="svg-mono">5</tspan> · reviewer 對照 <tspan class="svg-mono">spec.md</tspan></text>
+          <text x="88" y="400" class="svg-detail">查到 Build 漏掉的兩項</text>
+
+          <text x="88" y="454" class="svg-step">Maintain</text>
+        </svg>
+        <figcaption class="fine">數字是原文的心得編號。第 1 則發生在寫 spec 之前，第 2、4 則在 Test，第 5 則在 Deploy 的審查。從 Deploy 回到 Design 的線，表示 reviewer 拿 <code>spec.md</code> 對照 build。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看每則心得的依據，編號會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="四則心得對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table case-table">
+            <caption class="sr-only">四則心得對應的階段與原文陳述的事實</caption>
+            <thead>
+              <tr>
+                <th scope="col">編號</th>
+                <th scope="col">階段</th>
+                <th scope="col">心得</th>
+                <th scope="col">原文陳述的事實</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1</th>
+                <td>Design</td>
+                <td>寫 spec 前先看真實檔案</td>
+                <td>免費 HubSpot 帳號匯出的預設 deal 檔，沒有 deal 到 company 或 contact 的關聯。spec 依此撰寫，匯入頁拒收預設檔並說明如何匯出。</td>
+              </tr>
+              <tr>
+                <th scope="row">2</th>
+                <td>Test</td>
+                <td>測試通過後，仍用真實檔案手動試</td>
+                <td>測試用的是自製檔案。真實的 contacts 檔送到 companies 的路由會被接受，因為它也有 Company Name 欄。沒有測試把一種檔案送到另一種的路由。</td>
+              </tr>
+              <tr>
+                <th scope="row">4</th>
+                <td>Test</td>
+                <td>證明測試會失敗</td>
+                <td>針對「儲存時取得寫入鎖」的規則，在檔案副本裡讓儲存跳過鎖，測試失敗。還原程式後，測試通過。</td>
+              </tr>
+              <tr>
+                <th scope="row">5</th>
+                <td>Deploy</td>
+                <td>審查前逐條對照 spec 要求與測試</td>
+                <td>reviewer 發現 spec 承諾在預覽顯示 stage 和四捨五入的金額，build 兩項都沒做。security hook 找到的是另一類問題：執行緩慢的正規表示式。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <p class="fine">第 3 則（不可信的文字在三處遇到直譯器）屬於 Day 3 的資安主題，第 6 則（訂閱 token 與模型 API 是不同入口）屬於 Day 5 的模型接入，這裡不展開。 <a href="../community_contributions/verbodh-pte/copilot-and-hubspot-import.md">VerbodhDev 的原文</a></p>
     </section>
 
     <section class="panel" id="aws-team-mode">

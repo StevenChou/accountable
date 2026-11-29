@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜Week 2 Day 1 筆記加入學員案例
+
+- 比對 Day 1 筆記與 VerbodhDev 的 `community_contributions/verbodh-pte/copilot-and-hubspot-import.md`。原文是另一位學員經上游合併的 Week 2 Day 5 心得，維持不修改。六則心得中，第 1、2、4、5 則與階段交接有關，第 3、6 則留給 Day 3 與 Day 5 的筆記。
+- 在交接循環之後加入案例區塊：一張直向的六階段圖標出四則心得的位置，以一條從 Deploy 回到 Design 的線表示審查對照 `spec.md`，另附四列對照表與原文連結。圖和表的內容已逐列比對原文第 17–21 行。用 Chrome 驗證桌面與 320px 版面無頁面橫向溢出、對照表可橫向捲動、兩份目錄的入口與高亮、停用 JavaScript 時的閱讀，並複驗指令複製與進度勾選。完整檢查的 99 項測試全數通過。[學員案例](../notes/week2day1.html#handoff-case)
+
 ## 2026-11-29｜完成 Week 2 Day 1 第 5 步「合併並清理」
 
 - 將 `demo [main]` 從 `74a3e77` 快轉至 `4c2e6e0`，確認 `feature.txt` 已合併後，移除乾淨的 `demo-feature` worktree 和已合併的 `feature` 分支。保留 `demo [main]` 供查看，工作區乾淨，兩筆提交都可從 `main` 查到。

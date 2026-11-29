@@ -678,14 +678,14 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
       <h2>練習進度</h2>
       <p class="callout">這是選做的 Git 練習。把 <code>demo</code> 和 <code>demo-feature</code> 放在 <code>accountable</code> 旁邊，讓練習的提交和清理都留在獨立的 repo。</p>
       <div class="progress-status" aria-live="polite">
-        <p class="progress-total" id="progress-total">完成 0／5 步</p>
-        <progress id="progress-meter" value="0" max="5" aria-label="練習進度"></progress>
-        <p>下一步是<a id="next-step" href="#step-1">建立練習 repo</a>。</p>
+        <p class="progress-total" id="progress-total">完成 1／5 步</p>
+        <progress id="progress-meter" value="1" max="5" aria-label="練習進度"></progress>
+        <p>下一步是<a id="next-step" href="#step-2">新增 worktree</a>。</p>
       </div>
       <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
       <ol class="overview">
-        <li><span class="num" aria-hidden="true">01</span><a href="#step-1">建立練習 repo</a><span class="pill" data-step-status="1" data-state="next">下一步</span></li>
-        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">01</span><a href="#step-1">建立練習 repo</a><span class="pill" data-step-status="1" data-state="done">完成</span></li>
+        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="next">下一步</span></li>
         <li><span class="num" aria-hidden="true">03</span><a href="#step-3">在 feature 提交變更</a><span class="pill" data-step-status="3" data-state="pending">待完成</span></li>
         <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在 main 驗證共用歷史</a><span class="pill" data-step-status="4" data-state="pending">待完成</span></li>
         <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="pending">待完成</span></li>
@@ -696,7 +696,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
       <header class="step-head">
         <span class="step-no" aria-hidden="true">1</span>
         <h2>建立練習 repo</h2>
-        <span class="pill" data-step-status="1" data-state="next">下一步</span>
+        <span class="pill" data-step-status="1" data-state="done">完成</span>
       </header>
       <p>從 <code>accountable</code> 的終端機回到上一層，建立全新的 <code>demo</code>。</p>
       <div class="code">
@@ -751,14 +751,14 @@ git init -b main demo</code></pre>
         <pre><code>git add README.md
 git commit -m "First commit"</code></pre>
       </div>
-      <label class="checklist"><input type="checkbox" id="done-1"><span><code>demo</code> 的 <code>main</code> 已有 <code>First commit</code>。</span></label>
+      <label class="checklist"><input type="checkbox" id="done-1" checked><span><code>demo</code> 的 <code>main</code> 已有 <code>First commit</code>。</span></label>
     </section>
 
     <section class="panel" id="step-2">
       <header class="step-head">
         <span class="step-no" aria-hidden="true">2</span>
         <h2>新增 worktree</h2>
-        <span class="pill" data-step-status="2" data-state="pending">待完成</span>
+        <span class="pill" data-step-status="2" data-state="next">下一步</span>
       </header>
       <p>在 <code>demo</code> 建立新的 <code>feature</code> 分支，並直接在旁邊的 <code>demo-feature</code> 資料夾簽出。</p>
       <div class="code">
@@ -912,21 +912,29 @@ function updateProgress() {
   }
 }
 
-let savedProgress = [];
+let savedProgress = {};
 try {
   const storedProgress = JSON.parse(localStorage.getItem(progressKey));
-  if (Array.isArray(storedProgress)) savedProgress = storedProgress;
+  if (Array.isArray(storedProgress)) {
+    // 舊版只儲存勾選項目，未列出的步驟沿用 HTML 預設值。
+    for (const checkbox of checkboxes) {
+      if (storedProgress.includes(checkbox.id)) savedProgress[checkbox.id] = true;
+    }
+  } else if (storedProgress && typeof storedProgress === 'object') {
+    savedProgress = storedProgress;
+  }
 } catch {
   // Storage can be unavailable when the browser opens a local file.
 }
 
 checkboxes.forEach((checkbox) => {
-  checkbox.checked = savedProgress.includes(checkbox.id);
+  const saved = savedProgress[checkbox.id];
+  checkbox.checked = typeof saved === 'boolean' ? saved : checkbox.defaultChecked;
   checkbox.addEventListener('change', () => {
+    savedProgress[checkbox.id] = checkbox.checked;
     updateProgress();
     try {
-      const checkedIds = checkboxes.filter((item) => item.checked).map((item) => item.id);
-      localStorage.setItem(progressKey, JSON.stringify(checkedIds));
+      localStorage.setItem(progressKey, JSON.stringify(savedProgress));
     } catch {
       // The current page still tracks changes without storage.
     }

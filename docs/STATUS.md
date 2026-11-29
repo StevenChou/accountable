@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜完成 Week 2 Day 1 第 1 步「建立練習 repo」
+
+- 在 `accountable` 旁建立獨立的 `demo` repo。確認 `main` 的第一筆提交是 `74a3e77 First commit`，內容為 `README.md`，工作區乾淨。[建立練習 repo](../notes/week2day1.html#step-1)
+- 筆記預設顯示完成 1／5 步，下一步是「新增 worktree」。用 Chrome 驗證離線、停用 JavaScript、舊版儲存紀錄及手動勾選的保存。[練習進度](../notes/week2day1.html#progress)
+
 ## 2026-11-29｜圖解建立練習 repo
 
 - 用 Diagram Design 的 Steps 圖標出 `cd ..` 後的位置、`git init -b main demo` 的各部分、同層的兩個資料夾，以及第一次提交後的 `main → C1`。[建立練習 repo](../notes/week2day1.html#step-1)

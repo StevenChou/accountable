@@ -9,6 +9,7 @@
 - 在第 2 步用 Diagram Design 架構圖說明 `../demo-feature`、`-b feature`、兩個資料夾與共用的 `C1`。
 - 在第 3 步用 Diagram Design 的 Steps 圖呈現 `feature.txt` 從新檔案進到暫存區、再寫入 `C2` 的過程。
 - 在第 4 步用 Diagram Design 的架構圖並列 `ls`、`git log` 和 `git checkout` 各自處理的資訊。另畫出兩個 worktree 目前使用的分支與被拒絕的切換路徑，並說明共用分支指標的限制。
+- 在第 5 步用 Diagram Design 的 Steps 圖呈現快轉、移除工作目錄與刪除已合併分支。五步全完成時同步顯示完成訊息，並驗證取消勾選後可恢復「下一步」。
 - 在 HTML 同步已驗證的練習進度與下一步。瀏覽器明確勾選或取消的步驟個別保存，舊版清單只帶入已勾選的項目。
 - 以課程的《Lifecycles handout》補充五套流程對照表。用跨列標明實作、測試或營運的涵蓋範圍，並附 Google、OpenAI 和 Atlassian 的實務摘要與原始指南。
 - 加入 Diagram Design 的 Loop 與 Swimlane 內嵌 SVG，為 Anthropic 的交接循環及 AWS 團隊核准合併各提供一張圖、獨立圖說和目錄入口。AWS 圖連到 Git worktree 練習。

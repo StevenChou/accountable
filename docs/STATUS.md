@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜完成 Week 2 Day 1 第 5 步「合併並清理」
+
+- 將 `demo [main]` 從 `74a3e77` 快轉至 `4c2e6e0`，確認 `feature.txt` 已合併後，移除乾淨的 `demo-feature` worktree 和已合併的 `feature` 分支。保留 `demo [main]` 供查看，工作區乾淨，兩筆提交都可從 `main` 查到。
+- 加入快轉與清理圖解，將筆記預設進度同步為完成 5／5 步。用 Chrome 驗證桌面與 320px 離線版面、指令複製，以及取消勾選後恢復下一步。完整檢查的 99 項測試全數通過。[合併並清理](../notes/week2day1.html#step-5)
+
 ## 2026-11-29｜完成 Week 2 Day 1 第 4 步「在 main 驗證共用歷史」
 
 - 在 `demo [main]` 確認 `ls` 只列出 `README.md`，而 `git log --oneline feature` 可查到 `4c2e6e0 Add the feature`。`git checkout feature` 因分支已在 `demo-feature` 簽出而遭拒絕，兩個 worktree 都保持乾淨。

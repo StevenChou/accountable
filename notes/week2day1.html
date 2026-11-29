@@ -678,9 +678,9 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
       <h2>練習進度</h2>
       <p class="callout">這是選做的 Git 練習。把 <code>demo</code> 和 <code>demo-feature</code> 放在 <code>accountable</code> 旁邊，讓練習的提交和清理都留在獨立的 repo。</p>
       <div class="progress-status" aria-live="polite">
-        <p class="progress-total" id="progress-total">完成 4／5 步</p>
-        <progress id="progress-meter" value="4" max="5" aria-label="練習進度"></progress>
-        <p>下一步是<a id="next-step" href="#step-5">合併並清理</a>。</p>
+        <p class="progress-total" id="progress-total">完成 5／5 步</p>
+        <progress id="progress-meter" value="5" max="5" aria-label="練習進度"></progress>
+        <p id="next-step-line">五步練習皆已完成。</p>
       </div>
       <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
       <ol class="overview">
@@ -688,7 +688,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="done">完成</span></li>
         <li><span class="num" aria-hidden="true">03</span><a href="#step-3">在 feature 提交變更</a><span class="pill" data-step-status="3" data-state="done">完成</span></li>
         <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在 main 驗證共用歷史</a><span class="pill" data-step-status="4" data-state="done">完成</span></li>
-        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="next">下一步</span></li>
+        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="done">完成</span></li>
       </ol>
     </section>
 
@@ -947,7 +947,7 @@ git log --oneline feature</code></pre>
       <header class="step-head">
         <span class="step-no" aria-hidden="true">5</span>
         <h2>合併並清理</h2>
-        <span class="pill" data-step-status="5" data-state="next">下一步</span>
+        <span class="pill" data-step-status="5" data-state="done">完成</span>
       </header>
       <p>先關閉 <code>demo-feature</code> 的 VS Code 視窗，再回到 <code>demo</code> 的終端機合併。這段練習中 <code>main</code> 在分支建立後沒有新增提交，Git 預設會把 <code>main</code> 快轉到 <code>feature</code> 的提交。確認合併成功後，移除 worktree 和已合併的分支。</p>
       <div class="code">
@@ -960,7 +960,42 @@ git log --oneline feature</code></pre>
 git branch -d feature
 git worktree list</code></pre>
       </div>
-      <label class="checklist"><input type="checkbox" id="done-5"><span><code>feature.txt</code> 已出現在 <code>demo</code>，worktree 清單只剩 <code>demo [main]</code>。</span></label>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Steps. One rail separates the merge from the two cleanup operations. -->
+        <svg viewBox="0 0 360 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="merge-cleanup-title" aria-describedby="merge-cleanup-desc">
+          <title id="merge-cleanup-title">快轉 main 並清理 feature 的工作目錄和分支</title>
+          <desc id="merge-cleanup-desc">先將 main 從 C1 快轉到已有的 C2，feature.txt 出現在 demo。接著移除 demo-feature 的工作目錄，再刪除已合併的 feature 分支名稱。最後只剩 demo 的 main，C1 與 C2 都能從 main 查到。</desc>
+
+          <path d="M 24,24 V 268" class="diagram-edge"/>
+          <rect x="8" y="8" width="32" height="32" rx="4" class="diagram-focus"/>
+          <rect x="8" y="144" width="32" height="32" rx="4" class="diagram-node"/>
+          <rect x="8" y="244" width="32" height="32" rx="4" class="diagram-node"/>
+          <g text-anchor="middle">
+            <text x="24" y="30" class="svg-detail svg-mono svg-accent">01</text>
+            <text x="24" y="166" class="svg-detail svg-mono">02</text>
+            <text x="24" y="266" class="svg-detail svg-mono">03</text>
+          </g>
+
+          <text x="56" y="30" class="svg-step svg-mono svg-accent">git merge feature</text>
+          <rect x="56" y="48" width="296" height="76" rx="6" class="worktree-store"/>
+          <text x="68" y="78" class="svg-step svg-mono">main</text>
+          <text x="140" y="78" class="svg-detail svg-mono">C1 → C2</text>
+          <text x="68" y="108" class="svg-detail"><tspan class="svg-mono">feature.txt</tspan> 出現在 <tspan class="svg-mono">demo</tspan></text>
+
+          <text x="56" y="166" class="svg-step svg-mono">git worktree remove</text>
+          <text x="56" y="196" class="svg-detail svg-mono">../demo-feature</text>
+          <text x="56" y="222" class="svg-detail">移除第二個工作目錄</text>
+
+          <text x="56" y="266" class="svg-step svg-mono">git branch -d feature</text>
+          <text x="56" y="297" class="svg-detail">刪除已合併的分支名稱</text>
+
+          <rect x="56" y="316" width="296" height="80" rx="6" class="diagram-node"/>
+          <text x="68" y="348" class="svg-step">只剩 <tspan class="svg-mono">demo [main]</tspan></text>
+          <text x="68" y="377" class="svg-detail">提交 <tspan class="svg-mono">C1</tspan> 和 <tspan class="svg-mono">C2</tspan> 都保留</text>
+        </svg>
+        <figcaption class="fine">快轉是把 <code>main</code> 從 <code>C1</code> 移到已有的 <code>C2</code>，因此 <code>demo</code> 會出現 <code>feature.txt</code>。移除 worktree 後，Git 就可以刪除已合併的 <code>feature</code> 分支名稱。清理完成後，從 <code>main</code> 仍可查到兩筆提交。 <a href="https://git-scm.com/docs/git-merge#_fast_forward_merge">Git 快轉合併說明</a></figcaption>
+      </figure>
+      <label class="checklist"><input type="checkbox" id="done-5" checked><span><code>feature.txt</code> 已出現在 <code>demo</code>，worktree 清單只剩 <code>demo [main]</code>。</span></label>
       <p class="fine">確認結果後，可關閉 VS Code 視窗並移除練習用的 <code>demo</code> 資料夾。</p>
     </section>
   </main>
@@ -1021,8 +1056,9 @@ const progressKey = 'week2day1-worktree-checklist';
 const checkboxes = [...document.querySelectorAll('.checklist input')];
 const progressTotal = document.getElementById('progress-total');
 const progressMeter = document.getElementById('progress-meter');
-const nextStep = document.getElementById('next-step');
-const nextStepLine = nextStep.parentElement;
+const nextStepLine = document.getElementById('next-step-line');
+const nextStep = document.createElement('a');
+nextStep.id = 'next-step';
 const statusLabels = { done: '完成', next: '下一步', pending: '待完成' };
 
 function updateProgress() {

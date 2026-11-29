@@ -86,7 +86,7 @@ h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
 .diagram-scroll { min-width: 0; overflow-x: auto; border-block: 1px solid var(--rule); }
 .diagram svg { display: block; width: 100%; min-width: 960px; height: auto; }
 .diagram-loop svg { min-width: 540px; max-width: 672px; margin-inline: auto; }
-.diagram-swimlane svg { min-width: 600px; max-width: 720px; margin-inline: auto; }
+.diagram-swimlane svg, .diagram-git svg { min-width: 600px; max-width: 720px; margin-inline: auto; }
 .diagram svg text { fill: var(--ink); }
 .diagram svg .svg-tier { font-size: 16px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
 .diagram svg .svg-name { font-size: 26px; font-weight: 720; }
@@ -104,7 +104,7 @@ h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
   .comparison .diagram-hint { display: block; }
 }
 @container (width < 600px) {
-  .diagram-swimlane .diagram-hint { display: block; }
+  .diagram-swimlane .diagram-hint, .diagram-git .diagram-hint { display: block; }
 }
 @container (width < 540px) {
   .diagram-loop .diagram-hint { display: block; }
@@ -168,6 +168,12 @@ h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
 .stage-detail { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
 .case-table th:first-child, .case-table td:nth-child(2) { white-space: nowrap; }
 .case-table td:nth-child(3) { min-width: 18em; }
+.team-table th:first-child, .team-table td:nth-child(4) { white-space: nowrap; }
+.team-table td:nth-child(2) { min-width: 14em; }
+.team-commit { fill: var(--muted); }
+.team-merge-ring { fill: var(--panel); stroke: var(--muted); stroke-width: 1.6; }
+.team-focus-ring { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+.plain-steps { display: grid; gap: 6px; margin: 0; padding-inline-start: 1.5em; }
 
 .progress-status { display: grid; gap: 5px; }
 .progress-total { font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -267,6 +273,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <li><a href="#lifecycle-comparison">五套流程對照</a></li>
         <li><a href="#anthropic-loop">Anthropic 交接循環</a></li>
         <li><a href="#handoff-case">學員案例</a></li>
+        <li><a href="#two-person">兩個人怎麼分工</a></li>
         <li><a href="#aws-team-mode">AWS 團隊模式</a></li>
         <li><a href="#worktree">兩個 worktree 共用 Git 歷史</a></li>
         <li><a href="#progress">練習進度</a></li>
@@ -287,6 +294,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <li><a href="#lifecycle-comparison">五套流程對照</a></li>
         <li><a href="#anthropic-loop">Anthropic 交接循環</a></li>
         <li><a href="#handoff-case">學員案例</a></li>
+        <li><a href="#two-person">兩個人怎麼分工</a></li>
         <li><a href="#aws-team-mode">AWS 團隊模式</a></li>
         <li><a href="#worktree">兩個 worktree 共用 Git 歷史</a></li>
         <li><a href="#progress">練習進度</a></li>
@@ -547,6 +555,269 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         </div>
       </figure>
       <p class="fine">第 3 則（不可信的文字在三處遇到直譯器）屬於 Day 3 的資安主題，第 6 則（訂閱 token 與模型 API 是不同入口）屬於 Day 5 的模型接入，這裡不展開。 <a href="../community_contributions/verbodh-pte/copilot-and-hubspot-import.md">VerbodhDev 的原文</a></p>
+    </section>
+
+    <section class="panel" id="two-person">
+      <h2>兩個人怎麼分工</h2>
+      <p>從單人走向團隊後，六個階段和各階段留下的成果都不變。改變的是下面三件事。</p>
+      <dl class="terms">
+        <div><dt>各自處理不同變更</dt><dd>一項變更對應一個分支和一個 <code>docs/changes/&lt;分支&gt;/</code> 資料夾，由一個人帶著自己的代理從 Plan 做到 Test。</dd></div>
+        <div><dt>隊友互審 PR</dt><dd>到了 Deploy，由另一個人對照 intent 和規格審查，再決定是否核准。</dd></div>
+        <div><dt>共用代理</dt><dd>有兩種。一種是存在 repo、每個人在自己電腦執行的同一份定義，例如 <code>.claude/agents/reviewer.md</code>。另一種在雲端替整個團隊執行，由 PR 之類的事件啟動，並有一個人為它的工作負責。</dd></div>
+      </dl>
+      <p class="callout">以下假設 A 負責 <code>products</code>（價目表），並兼任準備 <code>main</code> 與合併的 lead。B 負責 <code>company-settings</code>（公司設定）。兩項變更取自課程 Day 2。課程的設定是 lead 加兩位開發者共三個角色，由一個人在一台電腦上扮演，本機合併、不開 PR。「A 兼任 lead」和「PR 互審」是這份筆記把同一流程套到兩人團隊的延伸。</p>
+
+      <div class="block" id="two-person-stages">
+        <h3>每個階段誰做什麼</h3>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看交接與成果，階段會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="兩人在六個階段的分工表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table team-table">
+              <caption class="sr-only">兩人在開工前與六個階段的分工、交接和成果</caption>
+              <thead>
+                <tr>
+                  <th scope="col">階段</th>
+                  <th scope="col">A 與 B 各自做</th>
+                  <th scope="col">需要交接或共用</th>
+                  <th scope="col">留下的成果</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">開工前</th>
+                  <td>尚未分頭</td>
+                  <td>lead 找出兩項變更都會改到或都需要的共用程式，在 <code>prepare</code> 分支改一次，併入 <code>main</code>。</td>
+                  <td><code>Prepare:</code> 開頭的提交</td>
+                </tr>
+                <tr>
+                  <th scope="row">Plan</th>
+                  <td>各自和代理釐清需求。</td>
+                  <td>兩份 intent 都提交到 repo，對方審查時可以查閱。</td>
+                  <td><code>docs/changes/&lt;分支&gt;/intent.md</code></td>
+                </tr>
+                <tr>
+                  <th scope="row">Design</th>
+                  <td>各自更新所屬區域的規格。</td>
+                  <td><code>docs/spec.md</code> 和區域規格兩邊都會改，合併時會衝突。</td>
+                  <td>更新後的規格</td>
+                </tr>
+                <tr>
+                  <th scope="row">Build</th>
+                  <td>各自在自己的分支，用自己的代理實作。</td>
+                  <td>代理的設定存在 repo：<code>AGENTS.md</code>、<code>docs/STANDARDS.md</code>、<code>.claude/agents/</code> 與 hooks。兩人拿到同一份。</td>
+                  <td><code>plan.md</code> 與程式碼</td>
+                </tr>
+                <tr>
+                  <th scope="row">Test</th>
+                  <td>各自執行 <code>npm run check</code>。</td>
+                  <td>兩個 worktree 在同一台電腦同時測試時，要各用各的埠。這項調整在開工前完成。</td>
+                  <td>測試結果</td>
+                </tr>
+                <tr>
+                  <th scope="row">Deploy</th>
+                  <td>各自送審，並修正審查發現。</td>
+                  <td>審查代理先審，對方再審查並核准。後合併的人先執行 <code>git merge main</code>。</td>
+                  <td>已審查的 PR</td>
+                </tr>
+                <tr>
+                  <th scope="row">Maintain</th>
+                  <td>視事件而定</td>
+                  <td>營運問題寫成下一份 <code>intent.md</code>，回到 Plan。</td>
+                  <td>事件紀錄</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+        <p>開工前的準備要先做，原因是：兩個人各自需要搬動同一段共用程式時，兩個代理會各搬各的，合併時就出現大量衝突和重複的輔助函式。Anthropic 的指南對平行工作的切法是：把工作拆成改到不同檔案的任務，會共用檔案的任務放在同一個工作階段依序做。指南建議從兩到三個平行工作階段開始，審查跟得上才再增加。</p>
+      </div>
+
+      <div class="block" id="two-person-branches">
+        <h3>分支與合併順序</h3>
+        <figure class="diagram diagram-git">
+          <p class="diagram-hint">向右捲動查看兩次合併。</p>
+          <div class="diagram-scroll" role="region" aria-label="兩人的分支與合併順序圖，可橫向捲動" tabindex="0">
+            <!-- Diagram Design: Git graph. Main is the top rail, connectors run under the commits, and one merge commit is focal. -->
+            <svg viewBox="0 0 720 336" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="team-git-title" aria-describedby="team-git-desc">
+              <title id="team-git-title">兩人的分支與合併順序</title>
+              <desc id="team-git-desc">main 先完成準備。products 與 company-settings 都從準備好的 main 開出，各自累積提交。products 先併入 main。company-settings 接著把 main 併進自己的分支，解衝突並通過檢查，最後併入 main。</desc>
+              <g class="diagram-edge">
+                <path d="M 200,72 H 648"/>
+                <path d="M 224,72 V 256 Q 224,264 232,264 H 600 Q 608,264 608,256 V 72"/>
+                <path d="M 224,168 H 472 Q 480,168 480,160 V 72"/>
+              </g>
+              <path d="M 544,72 V 264" class="diagram-edge diagram-return"/>
+
+              <circle cx="224" cy="72" r="8" class="team-commit"/>
+              <circle cx="480" cy="72" r="12" class="team-merge-ring"/>
+              <circle cx="480" cy="72" r="6" class="team-commit"/>
+              <circle cx="608" cy="72" r="12" class="team-merge-ring"/>
+              <circle cx="608" cy="72" r="6" class="team-commit"/>
+
+              <circle cx="288" cy="168" r="8" class="team-commit"/>
+              <circle cx="352" cy="168" r="8" class="team-commit"/>
+              <circle cx="416" cy="168" r="8" class="team-commit"/>
+
+              <circle cx="288" cy="264" r="8" class="team-commit"/>
+              <circle cx="352" cy="264" r="8" class="team-commit"/>
+              <circle cx="416" cy="264" r="8" class="team-commit"/>
+              <circle cx="544" cy="264" r="12" class="team-focus-ring"/>
+              <circle cx="544" cy="264" r="6" fill="var(--diagram-accent)"/>
+
+              <text x="16" y="78" class="worktree-label svg-mono">main</text>
+              <text x="16" y="164" class="worktree-label svg-mono">products</text>
+              <text x="16" y="186" class="svg-detail">A 的變更</text>
+              <text x="16" y="260" class="worktree-label svg-mono">company-settings</text>
+              <text x="16" y="282" class="svg-detail">B 的變更</text>
+
+              <g text-anchor="middle">
+                <text x="224" y="46" class="svg-detail">準備 <tspan class="svg-mono">main</tspan></text>
+                <text x="480" y="46" class="svg-detail">併入 A</text>
+                <text x="608" y="46" class="svg-detail">併入 B</text>
+                <text x="544" y="302" class="svg-detail svg-mono svg-accent">git merge main</text>
+                <text x="544" y="324" class="svg-detail">解衝突後跑 <tspan class="svg-mono">check:quick</tspan></text>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="fine">圓點是提交，外加一圈的是合併提交。兩個分支都從準備好的 <code>main</code> 開出。<code>products</code> 先完成，先併入 <code>main</code>。<code>company-settings</code> 開工時 <code>main</code> 還沒有 <code>products</code>，所以 B 先執行 <code>git merge main</code>，把 A 的變更帶進自己的分支，解完衝突並通過檢查，才併入 <code>main</code>。</figcaption>
+        </figure>
+        <p>Git 只標出兩邊改到同一段文字的地方。在 Ed 的建置中，這次合併停在 18 個檔案，其中 8 個是程式或測試，10 個是文件。另有 3 個問題沒有出現衝突，要執行 <code>npm run check:quick</code> 才會發現，例如兩項變更各自新增了編號 <code>0004</code> 的 migration。</p>
+      </div>
+
+      <div class="block" id="two-person-pr">
+        <h3>一份 PR 的交接</h3>
+        <figure class="diagram diagram-swimlane">
+          <p class="diagram-hint">向右捲動查看 B 的泳道。</p>
+          <div class="diagram-scroll" role="region" aria-label="一份 PR 的交接泳道圖，可橫向捲動" tabindex="0">
+            <!-- Diagram Design: Swimlane. Columns are actors, steps read downward, and the approval handoff is focal. -->
+            <svg viewBox="0 0 720 656" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pr-flow-title" aria-describedby="pr-flow-desc">
+              <title id="pr-flow-title">一份 PR 從送審到合併的交接</title>
+              <desc id="pr-flow-desc">A 開 PR。共用審查代理由 PR 事件啟動並自動審查。A 修正發現後，B 對照 intent 與規格人工審查。核准後 A 合併至 main，B 再把 main 併進自己的分支。</desc>
+              <defs>
+                <marker id="pr-flow-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                  <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+                </marker>
+                <marker id="pr-flow-approved" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                  <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+                </marker>
+              </defs>
+              <g stroke="var(--rule)">
+                <path d="M 20,60 H 700 M 20,644 H 700"/>
+                <path d="M 244,24 V 644 M 476,24 V 644"/>
+              </g>
+              <g text-anchor="middle" class="svg-tier">
+                <text x="132" y="43">共用審查代理</text>
+                <text x="360" y="43">A · 作者</text>
+                <text x="588" y="43">B · 審查者</text>
+              </g>
+              <g class="diagram-edge" marker-end="url(#pr-flow-arrow)">
+                <path d="M 272,112 H 140 Q 132,112 132,120 V 176"/>
+                <path d="M 220,208 H 352 Q 360,208 360,216 V 272"/>
+                <path d="M 448,304 H 580 Q 588,304 588,312 V 368"/>
+                <path d="M 448,496 H 580 Q 588,496 588,504 V 560"/>
+              </g>
+              <path d="M 500,400 H 368 Q 360,400 360,408 V 464"
+                    class="diagram-edge diagram-return" marker-end="url(#pr-flow-approved)"/>
+              <text x="430" y="390" text-anchor="middle" class="svg-detail svg-accent">已核准</text>
+
+              <g text-anchor="middle">
+                <rect x="272" y="80" width="176" height="64" rx="6" class="diagram-node"/>
+                <text x="360" y="106" class="svg-step">開 PR</text>
+                <text x="360" y="128" class="svg-detail">含 <tspan class="svg-mono">intent</tspan> 與 <tspan class="svg-mono">plan</tspan></text>
+
+                <rect x="44" y="176" width="176" height="64" rx="6" class="diagram-node"/>
+                <text x="132" y="202" class="svg-step">自動審查</text>
+                <text x="132" y="224" class="svg-detail">由 PR 事件啟動</text>
+
+                <rect x="272" y="272" width="176" height="64" rx="6" class="diagram-node"/>
+                <text x="360" y="298" class="svg-step">修正發現</text>
+                <text x="360" y="320" class="svg-detail">重跑完整檢查</text>
+
+                <rect x="500" y="368" width="176" height="64" rx="6" class="diagram-focus"/>
+                <text x="588" y="394" class="svg-step">人工審查</text>
+                <text x="588" y="416" class="svg-detail">對照 <tspan class="svg-mono">intent</tspan> 與規格</text>
+
+                <rect x="272" y="464" width="176" height="64" rx="6" class="diagram-node"/>
+                <text x="360" y="490" class="svg-step">合併至 main</text>
+                <text x="360" y="512" class="svg-detail">先完成的先合併</text>
+
+                <rect x="500" y="560" width="176" height="64" rx="6" class="diagram-node"/>
+                <text x="588" y="586" class="svg-step">更新自己的分支</text>
+                <text x="588" y="608" class="svg-detail svg-mono">git merge main</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="fine">圖中是 A 的 PR。B 的 PR 走同一條路，作者與審查者互換，合併仍由兼任 lead 的 A 執行。B 若要求修改，A 修正後重新送審。課程到 Day 4 才用 <code>.github/workflows/review.yml</code> 設定雲端審查代理。在那之前，兩人各自在自己的電腦執行同一份 <code>reviewer</code> 定義。</figcaption>
+        </figure>
+        <p>審查要多深，依變更的風險決定。課程把 Accountable 歸為中等風險，做法是針對性的審查：兩個審查代理，加上一個人檢查設計、重要的程式和測試。課程舉的兩個實例是 Stripe 每份 PR 都由另一位工程師核准，Anthropic 的 Claude Code 團隊依風險決定人工審查的人數。</p>
+      </div>
+
+      <div class="block" id="two-person-practice">
+        <h3>在一台電腦上演練</h3>
+        <p>課程 Day 2 用兩個 worktree 代表兩位開發者。準備好的 <code>main</code> 合併後，從 <code>accountable</code> 資料夾開出兩個分支：</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable，位於 main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git worktree add ../accountable-products -b products
+git worktree add ../accountable-company-settings -b company-settings</code></pre>
+        </div>
+        <p>新的 worktree 只有 Git 追蹤的檔案，所以兩個資料夾都要執行 <code>npm install</code> 和 <code>uv sync</code>。兩項變更各自走完六個階段後，依下列順序合併：</p>
+        <ol class="plain-steps">
+          <li>在 <code>accountable</code> 視窗執行 <code>git merge --no-ff products</code>。</li>
+          <li>在 <code>accountable-company-settings</code> 視窗執行 <code>git merge main</code>。Git 會停下並列出衝突的檔案。</li>
+          <li>請代理解決衝突，兩邊新增的內容都保留。讀過代理的修改後，執行 <code>git add .</code> 和 <code>git commit --no-edit</code>。</li>
+          <li>執行 <code>npm run check:quick</code>。失敗時請代理找出根本原因並修正，通過後再執行 <code>npm run check</code>。</li>
+          <li>回到 <code>accountable</code> 視窗，執行 <code>git merge --no-ff company-settings</code>。</li>
+        </ol>
+        <p class="fine">Ed 用 Claude Opus 5.5 建置這兩項功能約花 7 小時。課程建議學員在 Day 2 切到 <code>week2day2-intents</code> 和 <code>week2day2-end</code> 兩個 checkpoint 查看結果，完整提示詞在 <a href="../course/instructions/week2day2.md">Day 2 原文講義</a>。</p>
+      </div>
+
+      <div class="block" id="two-person-machines">
+        <h3>一台電腦與兩台電腦的差別</h3>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可比較兩種情境，項目會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="一台電腦與兩台電腦的對照表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table team-table">
+              <caption class="sr-only">一個人在一台電腦扮演團隊，與兩個人各用一台電腦的差別</caption>
+              <thead>
+                <tr>
+                  <th scope="col">項目</th>
+                  <th scope="col">一台電腦<span class="stage-detail">課程 Day 2，一個人扮演團隊</span></th>
+                  <th scope="col">兩台電腦<span class="stage-detail">兩個人各用一台</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">隔離檔案</th>
+                  <td>同一個 repo 的兩個 worktree</td>
+                  <td>各自的 clone</td>
+                </tr>
+                <tr>
+                  <th scope="row">看到對方的提交</th>
+                  <td>提交後就查得到，不需推送或拉取</td>
+                  <td>透過 remote 推送和拉取</td>
+                </tr>
+                <tr>
+                  <th scope="row">審查</th>
+                  <td>各分支用 <code>reviewer</code> subagent 審查，可再加第二個代理獨立審查</td>
+                  <td>開 PR，由對方審查並核准，可加雲端審查代理</td>
+                </tr>
+                <tr>
+                  <th scope="row">合併</th>
+                  <td>lead 在本機執行 <code>git merge --no-ff</code></td>
+                  <td>PR 核准後合併</td>
+                </tr>
+                <tr>
+                  <th scope="row">同時測試</th>
+                  <td>兩個 worktree 共用一台電腦，測試要各用各的埠</td>
+                  <td>各用各的電腦，埠不互相佔用</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">分支、六個階段和合併順序在兩種情境都相同。差別在檔案放在哪裡，以及審查由誰執行。</figcaption>
+        </figure>
+      </div>
+      <p class="fine">整理自 <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-2-deliver-as-a-team">Week 2 課程指南的 Day 2</a> 與 <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-4-cloud-agents-software-factory">Day 4</a> · <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">Anthropic 原始指南</a></p>
     </section>
 
     <section class="panel" id="aws-team-mode">

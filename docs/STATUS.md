@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜Week 2 Day 1 筆記加入「兩個人怎麼分工」
+
+- 以課程 Day 2 的 `products` 與 `company-settings` 為例，說明六階段不變時兩個人如何分工。內容取自 Week 2 課程指南的 Day 2 與 Day 4、Day 2 原文講義和 Anthropic 指南。筆記標明課程的設定是三個角色在一台電腦本機合併，「A 兼任 lead」和「PR 互審」是套用到兩人團隊的延伸。
+- 新增一張階段分工表、一張分支與合併順序的 Git graph、一張 PR 交接的泳道圖、worktree 指令與五步合併順序，以及一台電腦與兩台電腦的對照表。指令、合併順序和數字已與講義及課程指南核對。用 Chrome 驗證桌面與 320px 版面無頁面橫向溢出、兩張圖的文字沒有重疊或超出方框、橫向捲動提示、兩份目錄的入口、指令複製，以及停用 JavaScript 時的閱讀。完整檢查的 99 項測試全數通過。[兩個人怎麼分工](../notes/week2day1.html#two-person)
+
 ## 2026-11-29｜Week 2 Day 1 筆記加入學員案例
 
 - 比對 Day 1 筆記與 VerbodhDev 的 `community_contributions/verbodh-pte/copilot-and-hubspot-import.md`。原文是另一位學員經上游合併的 Week 2 Day 5 心得，維持不修改。六則心得中，第 1、2、4、5 則與階段交接有關，第 3、6 則留給 Day 3 與 Day 5 的筆記。

@@ -14,6 +14,7 @@
 - 以課程的《Lifecycles handout》補充五套流程對照表。用跨列標明實作、測試或營運的涵蓋範圍，並附 Google、OpenAI 和 Atlassian 的實務摘要與原始指南。
 - 加入 Diagram Design 的 Loop 與 Swimlane 內嵌 SVG，為 Anthropic 的交接循環及 AWS 團隊核准合併各提供一張圖、獨立圖說和目錄入口。AWS 圖連到 Git worktree 練習。
 - 在交接循環之後加入學員案例區塊。用 Diagram Design 的 Steps 圖直向列出六個階段，標出 VerbodhDev 的第 1、2、4、5 則心得，並以一條回到 Design 的線表示審查對照 `spec.md`。附四列對照表、原文連結和目錄入口。社群貢獻的原文不修改。
+- 在學員案例之後加入「兩個人怎麼分工」區塊，內容取自 Week 2 課程指南的 Day 2 與 Day 4、Day 2 原文講義和 Anthropic 指南。以一張表列出開工前與六個階段的分工、交接和成果。用 Diagram Design 的 Git graph 呈現 `main`、`products`、`company-settings` 的分支與合併順序，以 `git merge main` 的合併提交為唯一強調。用 Swimlane 呈現一份 PR 在審查代理、作者與審查者之間的交接，以人工核准為唯一強調。另附 worktree 指令、合併步驟，以及一台電腦與兩台電腦的對照表。
 
 ## 驗收
 
@@ -24,4 +25,5 @@
 - 驗證初次開啟、舊版勾選紀錄、停用 JavaScript，以及手動取消勾選後重載的進度。
 - 核對五套流程的名稱、跨列及 AWS 核准順序。在 320px 手機檢查表頭可讀、局部橫向捲動及停用 JavaScript 時的圖說，並複驗原有指令複製與進度保存。
 - 逐列比對學員案例的圖和表與原文第 17–21 行，確認只包含原文陳述的事實。在桌面與 320px 手機驗證圖可完整閱讀、對照表可橫向捲動、目錄入口可用。
+- 核對「兩個人怎麼分工」的指令、合併順序和數字與 Day 2 講義及課程指南一致。在桌面與 320px 手機檢查兩張圖的文字沒有重疊或超出方框、三處橫向捲動提示、目錄入口、指令複製，以及停用 JavaScript 時的閱讀。
 - 從 repo 根目錄執行 `npm run check`。將驗收結果記入 [專案進度](../../STATUS.md)。

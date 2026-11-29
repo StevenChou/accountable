@@ -7,6 +7,7 @@
 - 在第 1 步用 Diagram Design 的 Steps 圖拆解 `cd ..` 和 `git init -b main demo`，標出同層資料夾、新的 `.git` 與第一次提交的 `main → C1`。
 - 沿用 Day 5 的桌面與手機目錄、可複製指令及檢核表。把預期失敗的 checkout 獨立成一組指令。五步進度以本課專屬的瀏覽器儲存鍵保存。
 - 在第 2 步用 Diagram Design 架構圖說明 `../demo-feature`、`-b feature`、兩個資料夾與共用的 `C1`。
+- 在第 3 步用 Diagram Design 的 Steps 圖呈現 `feature.txt` 從新檔案進到暫存區、再寫入 `C2` 的過程。
 - 在 HTML 同步已驗證的練習進度與下一步。瀏覽器明確勾選或取消的步驟個別保存，舊版清單只帶入已勾選的項目。
 - 以課程的《Lifecycles handout》補充五套流程對照表。用跨列標明實作、測試或營運的涵蓋範圍，並附 Google、OpenAI 和 Atlassian 的實務摘要與原始指南。
 - 加入 Diagram Design 的 Loop 與 Swimlane 內嵌 SVG，為 Anthropic 的交接循環及 AWS 團隊核准合併各提供一張圖、獨立圖說和目錄入口。AWS 圖連到 Git worktree 練習。

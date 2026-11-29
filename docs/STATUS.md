@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜完成 Week 2 Day 1 第 3 步「在 feature 提交變更」
+
+- 在 `demo-feature` 新增 `feature.txt`，確認其狀態從未追蹤變成已暫存，再提交為 `4c2e6e0 Add the feature`。`feature` 指向新提交，`main` 仍指向 `74a3e77 First commit`。
+- 加入圖解呈現儲存、暫存與提交三個時點，將筆記預設進度同步為完成 3／5 步。已用 Chrome 驗證桌面及 320px 離線版面、指令複製與進度保存。[在 feature 提交變更](../notes/week2day1.html#step-3)
+
 ## 2026-11-29｜完成 Week 2 Day 1 第 2 步「新增 worktree」
 
 - 在練習 repo 建立 `demo-feature [feature]`，並確認它和 `demo [main]` 共用同一份 Git repo，兩邊都指向 `74a3e77 First commit`、各有一份 `README.md`，工作目錄皆乾淨。

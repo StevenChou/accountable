@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-11-29｜完成 Week 2 Day 1 第 2 步「新增 worktree」
+
+- 在練習 repo 建立 `demo-feature [feature]`，並確認它和 `demo [main]` 共用同一份 Git repo，兩邊都指向 `74a3e77 First commit`、各有一份 `README.md`，工作目錄皆乾淨。
+- 加入圖解說明 `../demo-feature`、`-b feature` 及共用起點，將筆記預設進度同步為完成 2／5 步。以 Chrome 核對桌面與 320px 離線版面、指令複製及進度保存。完整檢查的 99 項測試全數通過。[新增 worktree](../notes/week2day1.html#step-2)
+
 ## 2026-11-29｜完成 Week 2 Day 1 第 1 步「建立練習 repo」
 
 - 在 `accountable` 旁建立獨立的 `demo` repo。確認 `main` 的第一筆提交是 `74a3e77 First commit`，內容為 `README.md`，工作區乾淨。[建立練習 repo](../notes/week2day1.html#step-1)

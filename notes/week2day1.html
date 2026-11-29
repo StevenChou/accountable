@@ -131,9 +131,9 @@ h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
 }
 .worktree-choices label:has(:checked) { background: var(--bg); border-color: var(--link); font-weight: 700; }
 .worktree-choices input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--link); }
-.worktree-snapshot svg, .init-diagram svg { min-width: 0; max-width: 432px; margin-inline: auto; }
+.worktree-snapshot svg, .step-diagram svg { min-width: 0; max-width: 432px; margin-inline: auto; }
 .worktree-snapshot figcaption { padding: 8px 10px; border-top: 1px solid var(--rule); }
-.diagram.init-diagram .svg-detail { font-size: 18px; }
+.diagram.step-diagram .svg-detail { font-size: 18px; }
 .diagram svg .worktree-label { font-size: 18px; }
 .diagram svg .worktree-commit { font: 700 18px var(--mono); }
 .worktree-store { fill: var(--bg); stroke: var(--muted); }
@@ -678,15 +678,15 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
       <h2>練習進度</h2>
       <p class="callout">這是選做的 Git 練習。把 <code>demo</code> 和 <code>demo-feature</code> 放在 <code>accountable</code> 旁邊，讓練習的提交和清理都留在獨立的 repo。</p>
       <div class="progress-status" aria-live="polite">
-        <p class="progress-total" id="progress-total">完成 1／5 步</p>
-        <progress id="progress-meter" value="1" max="5" aria-label="練習進度"></progress>
-        <p>下一步是<a id="next-step" href="#step-2">新增 worktree</a>。</p>
+        <p class="progress-total" id="progress-total">完成 2／5 步</p>
+        <progress id="progress-meter" value="2" max="5" aria-label="練習進度"></progress>
+        <p>下一步是<a id="next-step" href="#step-3">在 feature 提交變更</a>。</p>
       </div>
       <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
       <ol class="overview">
         <li><span class="num" aria-hidden="true">01</span><a href="#step-1">建立練習 repo</a><span class="pill" data-step-status="1" data-state="done">完成</span></li>
-        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="next">下一步</span></li>
-        <li><span class="num" aria-hidden="true">03</span><a href="#step-3">在 feature 提交變更</a><span class="pill" data-step-status="3" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="done">完成</span></li>
+        <li><span class="num" aria-hidden="true">03</span><a href="#step-3">在 feature 提交變更</a><span class="pill" data-step-status="3" data-state="next">下一步</span></li>
         <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在 main 驗證共用歷史</a><span class="pill" data-step-status="4" data-state="pending">待完成</span></li>
         <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="pending">待完成</span></li>
       </ol>
@@ -704,7 +704,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
         <pre><code>cd ..
 git init -b main demo</code></pre>
       </div>
-      <figure class="diagram init-diagram">
+      <figure class="diagram step-diagram">
         <!-- Diagram Design: Steps. One vertical rail keeps the sequence readable on phones. -->
         <svg viewBox="0 0 360 402" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="init-diagram-title" aria-describedby="init-diagram-desc">
           <title id="init-diagram-title">從 accountable 建立 demo 的第一筆提交</title>
@@ -758,7 +758,7 @@ git commit -m "First commit"</code></pre>
       <header class="step-head">
         <span class="step-no" aria-hidden="true">2</span>
         <h2>新增 worktree</h2>
-        <span class="pill" data-step-status="2" data-state="next">下一步</span>
+        <span class="pill" data-step-status="2" data-state="done">完成</span>
       </header>
       <p>在 <code>demo</code> 建立新的 <code>feature</code> 分支，並直接在旁邊的 <code>demo-feature</code> 資料夾簽出。</p>
       <div class="code">
@@ -766,14 +766,47 @@ git commit -m "First commit"</code></pre>
         <pre><code>git worktree add ../demo-feature -b feature
 git worktree list</code></pre>
       </div>
-      <label class="checklist"><input type="checkbox" id="done-2"><span>清單同時列出 <code>demo [main]</code> 和 <code>demo-feature [feature]</code>。</span></label>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Architecture. The two directories link to the same repo. -->
+        <svg viewBox="0 0 360 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="add-worktree-title" aria-describedby="add-worktree-desc">
+          <title id="add-worktree-title">從 demo 新增同層的 demo-feature</title>
+          <desc id="add-worktree-desc">從 demo 執行 git worktree add。路徑 ../demo-feature 指向同層的新資料夾，-b feature 建立 feature 分支。demo 簽出 main，demo-feature 簽出 feature。兩個分支都從 C1 起步，兩個資料夾都有 README.md，並共用 demo 裡的 Git repo。</desc>
+
+          <text x="8" y="26" class="svg-step">在 <tspan class="svg-mono">demo</tspan> 裡執行</text>
+          <rect x="8" y="40" width="344" height="72" rx="6" class="diagram-node"/>
+          <text x="20" y="68" class="svg-detail svg-mono">../demo-feature</text>
+          <text x="196" y="68" class="svg-detail">同層的新資料夾</text>
+          <text x="20" y="96" class="svg-detail svg-mono">-b feature</text>
+          <text x="196" y="96" class="svg-detail">新分支 <tspan class="svg-mono">feature</tspan></text>
+
+          <text x="8" y="142" class="svg-step">同一層的兩個工作目錄</text>
+          <path d="M 90,248 V 272 M 270,248 V 272" class="diagram-edge"/>
+          <rect x="8" y="156" width="164" height="92" rx="6" class="diagram-node"/>
+          <rect x="188" y="156" width="164" height="92" rx="6" class="diagram-focus"/>
+          <g text-anchor="middle">
+            <text x="90" y="182" class="svg-step svg-mono">demo</text>
+            <text x="90" y="207" class="svg-detail">分支 <tspan class="svg-mono">main</tspan></text>
+            <text x="90" y="232" class="svg-detail svg-mono">README.md</text>
+            <text x="270" y="182" class="svg-step svg-mono">demo-feature</text>
+            <text x="270" y="207" class="svg-detail">分支 <tspan class="svg-mono">feature</tspan></text>
+            <text x="270" y="232" class="svg-detail svg-mono">README.md</text>
+          </g>
+
+          <rect x="8" y="272" width="344" height="68" rx="6" class="worktree-store"/>
+          <text x="20" y="296" class="svg-step">共用 Git repo</text>
+          <text x="340" y="296" text-anchor="end" class="svg-detail svg-mono">demo/.git</text>
+          <text x="20" y="328" class="svg-detail"><tspan class="svg-mono">main</tspan> 和 <tspan class="svg-mono">feature</tspan> 都指向 <tspan class="svg-mono">C1</tspan></text>
+        </svg>
+        <figcaption class="fine"><code>../</code> 表示從目前的 <code>demo</code> 往上一層，所以 <code>demo-feature</code> 會建在 <code>demo</code> 旁邊。<code>-b feature</code> 建立新分支，從目前 <code>main</code> 的提交 <code>C1</code> 起步。兩個資料夾各自有一份 <code>README.md</code>，因此你可以在 <code>demo-feature</code> 編輯檔案，同時保留 <code>demo</code> 的工作內容。 <a href="https://git-scm.com/docs/git-worktree">Git worktree 官方文件</a></figcaption>
+      </figure>
+      <label class="checklist"><input type="checkbox" id="done-2" checked><span>清單同時列出 <code>demo [main]</code> 和 <code>demo-feature [feature]</code>。</span></label>
     </section>
 
     <section class="panel" id="step-3">
       <header class="step-head">
         <span class="step-no" aria-hidden="true">3</span>
         <h2>在 feature 提交變更</h2>
-        <span class="pill" data-step-status="3" data-state="pending">待完成</span>
+        <span class="pill" data-step-status="3" data-state="next">下一步</span>
       </header>
       <p>另開一個 VS Code 視窗，開啟 <code>demo-feature</code>。新建 <code>feature.txt</code>，寫入一行文字並儲存，再在第二個視窗的終端機提交。</p>
       <div class="code">

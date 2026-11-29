@@ -678,17 +678,17 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
       <h2>練習進度</h2>
       <p class="callout">這是選做的 Git 練習。把 <code>demo</code> 和 <code>demo-feature</code> 放在 <code>accountable</code> 旁邊，讓練習的提交和清理都留在獨立的 repo。</p>
       <div class="progress-status" aria-live="polite">
-        <p class="progress-total" id="progress-total">完成 3／5 步</p>
-        <progress id="progress-meter" value="3" max="5" aria-label="練習進度"></progress>
-        <p>下一步是<a id="next-step" href="#step-4">在 main 驗證共用歷史</a>。</p>
+        <p class="progress-total" id="progress-total">完成 4／5 步</p>
+        <progress id="progress-meter" value="4" max="5" aria-label="練習進度"></progress>
+        <p>下一步是<a id="next-step" href="#step-5">合併並清理</a>。</p>
       </div>
       <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
       <ol class="overview">
         <li><span class="num" aria-hidden="true">01</span><a href="#step-1">建立練習 repo</a><span class="pill" data-step-status="1" data-state="done">完成</span></li>
         <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="done">完成</span></li>
         <li><span class="num" aria-hidden="true">03</span><a href="#step-3">在 feature 提交變更</a><span class="pill" data-step-status="3" data-state="done">完成</span></li>
-        <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在 main 驗證共用歷史</a><span class="pill" data-step-status="4" data-state="next">下一步</span></li>
-        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在 main 驗證共用歷史</a><span class="pill" data-step-status="4" data-state="done">完成</span></li>
+        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="next">下一步</span></li>
       </ol>
     </section>
 
@@ -856,7 +856,7 @@ git commit -m "Add the feature"</code></pre>
       <header class="step-head">
         <span class="step-no" aria-hidden="true">4</span>
         <h2>在 main 驗證共用歷史</h2>
-        <span class="pill" data-step-status="4" data-state="next">下一步</span>
+        <span class="pill" data-step-status="4" data-state="done">完成</span>
       </header>
       <p>回到第一個 VS Code 視窗的 <code>demo</code> 終端機。先列出實際檔案，再查詢 <code>feature</code> 的歷史。</p>
       <div class="code">
@@ -869,15 +869,85 @@ git log --oneline feature</code></pre>
         <div class="code-head"><span>終端機 · demo / main · 預期失敗</span><button class="copy" type="button" hidden>複製</button></div>
         <pre><code>git checkout feature</code></pre>
       </div>
-      <p class="callout">Git 會指出 <code>feature</code> 已在 <code>demo-feature</code> 簽出。預設同一個分支只能在一個 worktree 簽出，所以 <code>demo</code> 仍停在 <code>main</code>。</p>
-      <label class="checklist"><input type="checkbox" id="done-4"><span>我在 <code>demo</code> 看到了 <code>feature</code> 的提交，也看到了預期的 checkout 錯誤。</span></label>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Architecture. Separate routes show what each command reads or checks. -->
+        <svg viewBox="0 0 360 388" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="shared-history-title" aria-describedby="shared-history-desc">
+          <title id="shared-history-title">從 demo 檢查檔案、提交和分支簽出</title>
+          <desc id="shared-history-desc">三個指令都在 demo 的 main 分支上執行。ls 列出目前資料夾的 README.md，git log --oneline feature 查共用的 Git 歷史，找到 4c2e6e0 Add the feature。git checkout feature 因 feature 已在 demo-feature 簽出而被拒絕。</desc>
+
+          <path d="M 44,60 V 114 Q 44,122 52,122 H 56" class="diagram-edge"/>
+          <path d="M 28,60 V 210 Q 28,218 36,218 H 56" class="diagram-edge"/>
+          <path d="M 16,60 V 316 Q 16,324 24,324 H 56" class="diagram-edge"/>
+
+          <rect x="8" y="8" width="344" height="52" rx="6" class="worktree-store"/>
+          <text x="20" y="40" class="svg-step">在 <tspan class="svg-mono">demo</tspan> 執行</text>
+          <text x="340" y="40" text-anchor="end" class="svg-detail svg-mono">main → C1</text>
+
+          <rect x="56" y="84" width="296" height="76" rx="6" class="diagram-node"/>
+          <text x="68" y="112" class="svg-step">看工作目錄</text>
+          <text x="340" y="112" text-anchor="end" class="svg-detail svg-mono">ls</text>
+          <text x="68" y="141" class="svg-detail svg-mono">README.md</text>
+
+          <rect x="56" y="176" width="296" height="88" rx="6" class="diagram-focus"/>
+          <text x="68" y="201" class="svg-step svg-accent">查共用的提交</text>
+          <text x="68" y="228" class="svg-detail svg-mono">git log --oneline feature</text>
+          <text x="68" y="253" class="svg-detail svg-mono">4c2e6e0 Add the feature</text>
+
+          <rect x="56" y="280" width="296" height="100" rx="6" class="diagram-node"/>
+          <text x="68" y="306" class="svg-step">切換分支被拒絕</text>
+          <text x="68" y="333" class="svg-detail svg-mono">git checkout feature</text>
+          <text x="68" y="361" class="svg-detail">已在 <tspan class="svg-mono">demo-feature</tspan> 簽出</text>
+        </svg>
+        <figcaption class="fine"><code>ls</code> 看目前資料夾裡的檔案。<code>git log --oneline feature</code> 則從共用 repo 讀取 <code>feature</code> 的提交，查詢完仍在 <code>main</code>。在 <code>demo</code> 看得到新提交、還沒有 <code>feature.txt</code>，這兩個結果可以同時成立。 <a href="https://git-scm.com/docs/git-checkout">Git checkout 官方文件</a></figcaption>
+      </figure>
+      <div class="block" id="checkout-blocked">
+        <h3>為什麼切不到 <code>feature</code>？</h3>
+        <p><strong>「簽出」就是讓目前的資料夾使用某個分支。</strong> 切換成功時，Git 會把這個資料夾的工作檔案換到所選分支的版本。</p>
+        <figure class="diagram step-diagram">
+          <!-- Diagram Design: Architecture. A dashed route shows the checkout attempt. -->
+          <svg viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="checkout-blocked-title" aria-describedby="checkout-blocked-desc">
+            <title id="checkout-blocked-title">從 demo 切到 feature 時被 Git 擋下</title>
+            <desc id="checkout-blocked-desc">左邊的 demo 使用 main，main 指向 C1。右邊的 demo-feature 使用 feature，feature 指向 C2。demo 嘗試切換到 feature 時，因為 demo-feature 已在用這個分支，Git 拒絕切換。</desc>
+
+            <text x="8" y="26" class="svg-step">工作目錄</text>
+            <path d="M 90,92 V 204 M 270,92 V 204" class="diagram-edge"/>
+            <path d="M 132,92 V 104 Q 132,112 140,112 H 214 Q 222,112 222,120 V 174"
+                  class="diagram-edge diagram-return" stroke-dasharray="5 4"/>
+
+            <rect x="8" y="36" width="164" height="56" rx="6" class="diagram-node"/>
+            <rect x="188" y="36" width="164" height="56" rx="6" class="diagram-node"/>
+            <g text-anchor="middle">
+              <text x="90" y="71" class="svg-step svg-mono">demo</text>
+              <text x="270" y="71" class="svg-step svg-mono">demo-feature</text>
+              <text x="176" y="146" class="svg-detail svg-accent">嘗試切換</text>
+            </g>
+            <circle cx="222" cy="184" r="10" class="diagram-focus"/>
+            <path d="M 218,180 L 226,188 M 226,180 L 218,188" class="diagram-edge diagram-return"/>
+            <text x="204" y="190" text-anchor="end" class="svg-detail svg-accent">Git 拒絕</text>
+
+            <text x="8" y="192" class="svg-step">分支</text>
+            <rect x="8" y="204" width="164" height="68" rx="6" class="worktree-store"/>
+            <rect x="188" y="204" width="164" height="68" rx="6" class="worktree-store"/>
+            <g text-anchor="middle">
+              <text x="90" y="232" class="svg-step svg-mono">main</text>
+              <text x="90" y="260" class="svg-detail">指向 <tspan class="svg-mono">C1</tspan></text>
+              <text x="270" y="232" class="svg-step svg-mono">feature</text>
+              <text x="270" y="260" class="svg-detail">指向 <tspan class="svg-mono">C2</tspan></text>
+            </g>
+          </svg>
+          <figcaption class="fine">實線表示目前使用的分支。虛線是 <code>demo</code> 嘗試切到 <code>feature</code> 的路徑。<code>demo-feature</code> 已經在用 <code>feature</code>，所以 Git 在 × 處擋下切換。</figcaption>
+        </figure>
+        <p>兩個 worktree 共用同一個 <code>feature</code> 指標。假如兩個資料夾都在使用 <code>feature</code>，你在其中一邊提交，<code>feature</code> 就會指向新提交，另一邊的檔案卻可能還停在舊版本。為了避免這種情況，Git 預設同一個分支一次只能由一個 worktree 簽出。</p>
+        <p><code>git log --oneline feature</code> 只讀提交紀錄，可以在 <code>demo</code> 執行。<code>git checkout feature</code> 會要求 <code>demo</code> 開始使用 <code>feature</code>，Git 會先檢查這個分支是否已在別處簽出。</p>
+      </div>
+      <label class="checklist"><input type="checkbox" id="done-4" checked><span>我在 <code>demo</code> 看到了 <code>feature</code> 的提交，也看到了預期的 checkout 錯誤。</span></label>
     </section>
 
     <section class="panel" id="step-5">
       <header class="step-head">
         <span class="step-no" aria-hidden="true">5</span>
         <h2>合併並清理</h2>
-        <span class="pill" data-step-status="5" data-state="pending">待完成</span>
+        <span class="pill" data-step-status="5" data-state="next">下一步</span>
       </header>
       <p>先關閉 <code>demo-feature</code> 的 VS Code 視窗，再回到 <code>demo</code> 的終端機合併。這段練習中 <code>main</code> 在分支建立後沒有新增提交，Git 預設會把 <code>main</code> 快轉到 <code>feature</code> 的提交。確認合併成功後，移除 worktree 和已合併的分支。</p>
       <div class="code">

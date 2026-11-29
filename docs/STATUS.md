@@ -1,5 +1,11 @@
 # 專案進度
 
+## 2026-11-29｜完成 Week 2 Day 1 第 4 步「在 main 驗證共用歷史」
+
+- 在 `demo [main]` 確認 `ls` 只列出 `README.md`，而 `git log --oneline feature` 可查到 `4c2e6e0 Add the feature`。`git checkout feature` 因分支已在 `demo-feature` 簽出而遭拒絕，兩個 worktree 都保持乾淨。
+- 加入圖解對照檔案、共用提交和分支簽出，並將筆記預設進度同步為完成 4／5 步。用 Chrome 驗證桌面及 320px 離線版面、指令複製與進度保存。[在 main 驗證共用歷史](../notes/week2day1.html#step-4)
+- 補上「簽出」的白話說明和切換路徑圖，解釋 Git 為什麼會拒絕切到已在另一個 worktree 使用的分支。已複驗桌面與 320px 離線閱讀。[為什麼切不到 feature](../notes/week2day1.html#checkout-blocked)
+
 ## 2026-11-29｜完成 Week 2 Day 1 第 3 步「在 feature 提交變更」
 
 - 在 `demo-feature` 新增 `feature.txt`，確認其狀態從未追蹤變成已暫存，再提交為 `4c2e6e0 Add the feature`。`feature` 指向新提交，`main` 仍指向 `74a3e77 First commit`。

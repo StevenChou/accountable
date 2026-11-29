@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 2 Day 1 · 團隊 AI SDLC 與 Git worktree</title>
+<style>
+:root {
+  --bg: #f0f4f5;
+  --panel: #fff;
+  --ink: #073b4c;
+  --muted: #46656f;
+  --rule: #d6e1e4;
+  --link: #0b6e8f;
+  --tint: #e4ebed;
+  --sea: #06d6a0;
+  --gold: #ffc145;
+  --green: #036b53;
+  --diagram-accent: #a43c24;
+  --diagram-tint: #fff1e9;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: "Instrument Sans", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.7; }
+a { color: var(--link); text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+[hidden] { display: none !important; }
+:target { scroll-margin-top: 20px; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { line-height: 1.35; }
+code, pre { font-family: var(--mono); }
+:not(pre) > code {
+  background: var(--tint);
+  padding: .1em .35em;
+  border-radius: 4px;
+  font-size: .88em;
+  overflow-wrap: anywhere;
+}
+.shell { width: min(1284px, calc(100% - 32px)); margin-inline: auto; }
+.masthead { display: grid; gap: 12px; padding-block: 42px 32px; }
+.eyebrow { color: var(--green); font-size: .85rem; font-weight: 750; letter-spacing: .09em; }
+h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
+.lede { max-width: 48em; color: var(--muted); font-size: 1.06rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; }
+.meta a + a { border-inline-start: 1px solid var(--rule); padding-inline-start: 18px; }
+.layout { display: grid; gap: 20px; }
+.content { display: grid; min-width: 0; gap: 24px; }
+.toc-side { display: none; }
+.toc-mobile { padding: 8px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+.toc-mobile summary { padding: 6px 0; cursor: pointer; font-weight: 700; }
+.toc-title { margin: 0 0 8px 10px; color: var(--muted); font-size: .88rem; font-weight: 700; }
+.toc-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.toc-list a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: .92rem; }
+.toc-list a:hover, .toc-list a[aria-current] { background: var(--panel); color: var(--link); text-decoration: underline; }
+.toc-list .toc-steps { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }
+@media (min-width: 1080px) {
+  .layout { grid-template-columns: 224px minmax(0, 1fr); gap: 40px; }
+  .toc-side { display: block; }
+  .toc-side nav { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; padding: 4px; }
+  .toc-mobile { display: none; }
+}
+.panel {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.panel h2 { font-size: clamp(1.25rem, 2.6vw, 1.6rem); text-wrap: balance; }
+.panel h3 { font-size: 1.04rem; }
+.block { display: grid; min-width: 0; gap: 8px; }
+.fine { color: var(--muted); font-size: .88rem; }
+.terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; }
+.terms div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.terms dt { font-weight: 700; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+.callout { padding: 12px 14px; background: #e0eff5; border-inline-start: 3px solid var(--link); border-radius: 0 8px 8px 0; }
+.callout code, .checklist code { background: var(--panel); }
+
+/* Diagram Design doc-inline canvas. The overflow belongs to the figure. */
+.diagram, .comparison { display: grid; min-width: 0; gap: 8px; container-type: inline-size; }
+.diagram-scroll { min-width: 0; overflow-x: auto; border-block: 1px solid var(--rule); }
+.diagram svg { display: block; width: 100%; min-width: 960px; height: auto; }
+.diagram-loop svg { min-width: 540px; max-width: 672px; margin-inline: auto; }
+.diagram-swimlane svg { min-width: 600px; max-width: 720px; margin-inline: auto; }
+.diagram svg text { fill: var(--ink); }
+.diagram svg .svg-tier { font-size: 16px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+.diagram svg .svg-name { font-size: 26px; font-weight: 720; }
+.diagram svg .svg-detail { font-size: 16px; fill: var(--muted); }
+.diagram svg .svg-step { font-size: 20px; font-weight: 720; }
+.diagram svg .svg-mono { font-family: var(--mono); }
+.diagram svg .svg-accent { fill: var(--diagram-accent); }
+.diagram .diagram-node { fill: var(--panel); stroke: var(--muted); }
+.diagram .diagram-focus { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+.diagram .diagram-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.diagram .diagram-return { stroke: var(--diagram-accent); }
+.diagram .diagram-records { fill: none; stroke: #82989e; stroke-width: 1.3; stroke-dasharray: 4 4; }
+.diagram-hint { display: none; color: var(--muted); font-size: .85rem; }
+@container (width < 920px) {
+  .diagram-worktree .diagram-hint { display: block; }
+}
+@container (width < 760px) {
+  .comparison .diagram-hint { display: block; }
+}
+@container (width < 600px) {
+  .diagram-swimlane .diagram-hint { display: block; }
+}
+@container (width < 540px) {
+  .diagram-loop .diagram-hint { display: block; }
+}
+
+.lifecycle-table {
+  width: 100%;
+  min-width: 760px;
+  border-spacing: 0;
+  text-align: left;
+  font-size: .89rem;
+  line-height: 1.45;
+}
+.lifecycle-table th, .lifecycle-table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+.lifecycle-table thead th { color: var(--muted); font-weight: 720; border-bottom-color: var(--muted); }
+.lifecycle-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--rule); }
+.lifecycle-table tbody tr:last-child > *, .lifecycle-table [data-last-row] { border-bottom: 0; }
+.lifecycle-table .shared-build { color: var(--diagram-accent); background: var(--diagram-tint); font-weight: 700; }
+.stage-detail { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
+
+.progress-status { display: grid; gap: 5px; }
+.progress-total { font-weight: 750; font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 10px; accent-color: var(--green); }
+.overview { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.overview li {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.overview li:last-child { border-bottom: 0; padding-bottom: 0; }
+.overview .num { color: var(--muted); font: .9rem var(--mono); }
+.pill { padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--tint); font-size: .8rem; font-weight: 700; }
+.pill[data-state="next"] { background: var(--gold); }
+.pill[data-state="done"] { background: var(--sea); }
+.step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.step-no {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sea);
+  font: 700 1rem var(--mono);
+}
+.step-head h2 { flex: 1 1 10em; }
+.code { min-width: 0; overflow: hidden; border-radius: 8px; background: var(--ink); color: #e4edef; }
+.code-head {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid #286073;
+  color: #b5ced4;
+  font-size: .84rem;
+}
+.code pre { margin: 0; padding: 10px 14px 14px; overflow-x: auto; font-size: .88rem; line-height: 1.6; }
+.copy {
+  font: inherit;
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #518090;
+  border-radius: 5px;
+  color: #fff;
+  background: #0e4b5f;
+  cursor: pointer;
+}
+.copy:hover { background: #145c73; }
+.copy:focus-visible { outline-color: var(--sea); }
+.checklist { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--tint); cursor: pointer; }
+.checklist input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; accent-color: var(--green); }
+.checklist input:checked + span { text-decoration: line-through; text-decoration-color: var(--muted); }
+.footer { padding-block: 28px 48px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) {
+  .masthead { padding-block: 28px 20px; }
+  .terms { grid-template-columns: 1fr; gap: 8px; }
+}
+@media print {
+  body { background: white; color: #111; }
+  .shell { width: 100%; }
+  .layout { display: block; }
+  .panel { break-inside: avoid; margin-bottom: 16px; }
+  .toc-side, .toc-mobile, .copy, .diagram-hint { display: none; }
+  .diagram-scroll { overflow: visible; }
+  .diagram svg, .lifecycle-table { min-width: 0; }
+  .lifecycle-table th:first-child { position: static; }
+}
+</style>
+</head>
+<body>
+<header class="masthead shell">
+  <p class="eyebrow">ED DONNER · WEEK 2 DAY 1</p>
+  <h1>團隊 AI SDLC 與 Git worktree</h1>
+  <p class="lede">先看多人與多個代理如何協作，再用兩個資料夾練習在同一個 Git repo 並行工作。</p>
+  <div class="meta">
+    <a href="week1day5-claude-code.html">← Week 1 Day 5 筆記</a>
+    <a href="../course/instructions/week2day1.md">Day 1 原文講義</a>
+  </div>
+</header>
+
+<div class="layout shell">
+  <aside class="toc-side">
+    <nav aria-label="桌面目錄">
+      <p class="toc-title">目錄</p>
+      <ul class="toc-list">
+        <li><a href="#team-sdlc">團隊如何使用 AI SDLC</a></li>
+        <li><a href="#lifecycle-comparison">五套流程對照</a></li>
+        <li><a href="#anthropic-loop">Anthropic 交接循環</a></li>
+        <li><a href="#aws-team-mode">AWS 團隊模式</a></li>
+        <li><a href="#worktree">兩個 worktree 共用 Git 歷史</a></li>
+        <li><a href="#progress">練習進度</a></li>
+        <li class="toc-steps"><a href="#step-1">1. 建立練習 repo</a></li>
+        <li><a href="#step-2">2. 新增 worktree</a></li>
+        <li><a href="#step-3">3. 在 feature 提交變更</a></li>
+        <li><a href="#step-4">4. 在 main 驗證共用歷史</a></li>
+        <li><a href="#step-5">5. 合併並清理</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <details class="toc-mobile">
+    <summary>目錄</summary>
+    <nav aria-label="手機目錄">
+      <ul class="toc-list">
+        <li><a href="#team-sdlc">團隊如何使用 AI SDLC</a></li>
+        <li><a href="#lifecycle-comparison">五套流程對照</a></li>
+        <li><a href="#anthropic-loop">Anthropic 交接循環</a></li>
+        <li><a href="#aws-team-mode">AWS 團隊模式</a></li>
+        <li><a href="#worktree">兩個 worktree 共用 Git 歷史</a></li>
+        <li><a href="#progress">練習進度</a></li>
+        <li class="toc-steps"><a href="#step-1">1. 建立練習 repo</a></li>
+        <li><a href="#step-2">2. 新增 worktree</a></li>
+        <li><a href="#step-3">3. 在 feature 提交變更</a></li>
+        <li><a href="#step-4">4. 在 main 驗證共用歷史</a></li>
+        <li><a href="#step-5">5. 合併並清理</a></li>
+      </ul>
+    </nav>
+  </details>
+
+  <main class="content">
+    <section class="panel" id="team-sdlc">
+      <h2>團隊如何使用 AI SDLC</h2>
+      <p>代理縮短了寫程式的時間，團隊仍要釐清需求、協調不同人的變更，並決定哪些成果需要人工核准。課程以 Anthropic 的六個階段為基準，從交付範圍和交接責任比較五套方法。</p>
+
+      <div class="block" id="lifecycle-comparison">
+        <h3>五套流程對照</h3>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可比較其他方法，Anthropic 階段會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="五套流程對照表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table">
+              <caption class="sr-only">以 Anthropic 六個階段為基準的五套 AI SDLC 對照</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Anthropic<span class="stage-detail">課程基準</span></th>
+                  <th scope="col">Google</th>
+                  <th scope="col" id="method-openai">OpenAI</th>
+                  <th scope="col" id="method-atlassian">Atlassian</th>
+                  <th scope="col" id="method-aws">AWS AI-DLC v2</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Plan</th>
+                  <td>Requirements and planning</td>
+                  <td>Plan</td>
+                  <td>Planning</td>
+                  <td>0 Initialization<br>1 Ideation</td>
+                </tr>
+                <tr>
+                  <th scope="row">Design</th>
+                  <td>Design and architecture</td>
+                  <td>Design</td>
+                  <td>Design</td>
+                  <td>2 Inception</td>
+                </tr>
+                <tr>
+                  <th scope="row" id="phase-build">Build</th>
+                  <td>Implementation</td>
+                  <td>Build</td>
+                  <td rowspan="2" headers="method-atlassian phase-build phase-test" class="shared-build">Development</td>
+                  <td rowspan="2" headers="method-aws phase-build phase-test" class="shared-build">3 Construction</td>
+                </tr>
+                <tr>
+                  <th scope="row" id="phase-test">Test</th>
+                  <td>Testing and quality assurance</td>
+                  <td>Test</td>
+                </tr>
+                <tr>
+                  <th scope="row" id="phase-deploy">Deploy</th>
+                  <td>Code review and deployment</td>
+                  <td rowspan="2" headers="method-openai phase-deploy phase-maintain" data-last-row>
+                    <span class="stage-detail">部署前先做 Review → Document</span>
+                    Deploy &amp; maintain
+                  </td>
+                  <td>Review<span class="stage-detail">原文未列部署步驟</span></td>
+                  <td rowspan="2" headers="method-aws phase-deploy phase-maintain" data-last-row>4 Operation</td>
+                </tr>
+                <tr>
+                  <th scope="row" id="phase-maintain">Maintain</th>
+                  <td>Maintenance and evolution</td>
+                  <td>Maintenance</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">跨列代表同一階段涵蓋多項工作。Atlassian 的 Development 與 AWS 的 Construction 都涵蓋實作和測試。OpenAI 在 Deploy &amp; maintain 之前獨立安排 Review 和 Document。</figcaption>
+        </figure>
+        <dl class="terms">
+          <div><dt>Google</dt><dd>把規格、代理、測試和護欄視為工程成果，合稱 harness。 <a href="https://www.kaggle.com/whitepaper-the-new-SDLC-with-vibe-coding">原始指南</a></dd></div>
+          <div><dt>OpenAI</dt><dd>代理先起稿，工程師審查結果並負責關鍵決策。 <a href="https://cdn.openai.com/business-guides-and-resources/building-an-ai-native-engineering-team.pdf">原始指南</a></dd></div>
+          <div><dt>Atlassian</dt><dd>讓代理取用團隊共用的脈絡，並衡量成本、生產力與開發者回饋。 <a href="https://www.atlassian.com/blog/ai-at-work/ai-sdlc-transformation-playbook">原始指南</a></dd></div>
+        </dl>
+        <p class="fine">對照整理自課程的《Lifecycles handout》第 1–6 頁。 <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-1-ai-sdlc-in-industry">Week 2 課程指南</a></p>
+      </div>
+    </section>
+
+    <section class="panel" id="anthropic-loop">
+      <h2>Anthropic 的六階段交接循環</h2>
+      <p>每一階段留下可供下一階段查閱的成果。從單人走向團隊後，開發者平行處理不同變更並共用雲端代理。隊友可沿著交接紀錄，根據原始需求審查 pull request。</p>
+      <figure class="diagram diagram-loop">
+        <p class="diagram-hint">向右捲動查看完整循環。</p>
+        <div class="diagram-scroll" role="region" aria-label="Anthropic 交接循環圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Loop. All ring segments share the center (336, 268) and radius 204. -->
+          <svg viewBox="0 0 672 536" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="loop-title" aria-describedby="loop-desc">
+            <title id="loop-title">Anthropic 六階段的交接成果</title>
+            <desc id="loop-desc">順時針從 Plan 的 intent.md 開始，經過 Design 的 spec.md、Build 的 plan.md 與程式碼、Test 的測試結果、Deploy 的已審查 PR，最後到 Maintain 的事件紀錄。各階段留下版本控制與交接紀錄，營運問題可形成下一輪的 intent.md。</desc>
+            <defs>
+              <marker id="loop-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+              <marker id="loop-return" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+              </marker>
+              <marker id="loop-record" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
+                <path d="M 0,0 L 6,2.5 L 0,5 Z" fill="#82989e"/>
+              </marker>
+            </defs>
+            <g class="diagram-edge" marker-end="url(#loop-arrow)">
+              <path d="M 416,80.34 A 204,204 0 0 1 491.53,136"/>
+              <path d="M 528.33,200 A 204,204 0 0 1 528.33,336"/>
+              <path d="M 491.53,400 A 204,204 0 0 1 416,455.66"/>
+              <path d="M 256,455.66 A 204,204 0 0 1 180.47,400"/>
+              <path d="M 143.67,336 A 204,204 0 0 1 143.67,200"/>
+            </g>
+            <path d="M 180.47,136 A 204,204 0 0 1 256,80.34"
+                  class="diagram-edge diagram-return" marker-end="url(#loop-return)"/>
+            <g class="diagram-records" marker-end="url(#loop-record)">
+              <path d="M 336,96 V 224"/>
+              <path d="M 456,200 L 414,224"/>
+              <path d="M 456,336 L 414,312"/>
+              <path d="M 336,440 V 312"/>
+              <path d="M 216,336 L 258,312"/>
+              <path d="M 216,200 L 258,224"/>
+            </g>
+            <text x="42" y="61" class="svg-detail svg-accent">營運問題形成下一份<tspan x="42" dy="21" class="svg-mono">intent.md</tspan></text>
+
+            <g text-anchor="middle">
+              <rect x="236" y="224" width="200" height="88" rx="6" fill="var(--bg)" stroke="var(--rule)"/>
+              <text x="336" y="260" class="svg-step">版本控制</text>
+              <text x="336" y="284" class="svg-detail">與交接紀錄</text>
+
+              <rect x="256" y="32" width="160" height="64" rx="6" class="diagram-focus"/>
+              <text x="336" y="58" class="svg-step">Plan</text>
+              <text x="336" y="80" class="svg-detail svg-mono">intent.md</text>
+
+              <rect x="432" y="136" width="160" height="64" rx="6" class="diagram-node"/>
+              <text x="512" y="162" class="svg-step">Design</text>
+              <text x="512" y="184" class="svg-detail svg-mono">spec.md</text>
+
+              <rect x="432" y="336" width="160" height="64" rx="6" class="diagram-node"/>
+              <text x="512" y="362" class="svg-step">Build</text>
+              <text x="512" y="384" class="svg-detail"><tspan class="svg-mono">plan.md</tspan> 與程式碼</text>
+
+              <rect x="256" y="440" width="160" height="64" rx="6" class="diagram-node"/>
+              <text x="336" y="466" class="svg-step">Test</text>
+              <text x="336" y="488" class="svg-detail">測試結果</text>
+
+              <rect x="80" y="336" width="160" height="64" rx="6" class="diagram-node"/>
+              <text x="160" y="362" class="svg-step">Deploy</text>
+              <text x="160" y="384" class="svg-detail">已審查的 PR</text>
+
+              <rect x="80" y="136" width="160" height="64" rx="6" class="diagram-node"/>
+              <text x="160" y="162" class="svg-step">Maintain</text>
+              <text x="160" y="184" class="svg-detail">事件紀錄</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">Plan 留下 <code>intent.md</code>，Design 留下 <code>spec.md</code>，Build 交付 <code>plan.md</code> 與程式碼，Test 留下測試結果，Deploy 交接已審查的 PR，Maintain 記錄事件。營運問題可成為下一輪的 <code>intent.md</code>。</figcaption>
+      </figure>
+      <p class="fine"><a href="week1day5-claude-code.html#step-6">回顧 Week 1 Day 5 的 intent</a> · <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">Anthropic 原始指南</a></p>
+    </section>
+
+    <section class="panel" id="aws-team-mode">
+      <h2>AWS 團隊模式如何整合 Units</h2>
+      <dl class="terms">
+        <div><dt>Intent</dt><dd>描述這次工作要達到的目標與需求。</dd></div>
+        <div><dt>Unit</dt><dd>從 Intent 拆出的工作單元，可分派給不同團隊。</dd></div>
+        <div><dt>Bolt</dt><dd>建置階段的一次交付迭代，規劃一個或多個相關的 Unit。</dd></div>
+      </dl>
+      <p>工作範圍（Scope）決定執行哪些步驟與深度。進入 Inception 時，整合負責人帶領團隊拆分 Units，確認相依順序。團隊模式下，能獨立建置的 Units 可以平行進行。可透過 <code>aidlc</code> 在 coding agent 中執行這套流程，這項操作無須 AWS 帳號。</p>
+      <figure class="diagram diagram-swimlane">
+        <p class="diagram-hint">向右捲動查看 Unit 團隊與審查人員的泳道。</p>
+        <div class="diagram-scroll" role="region" aria-label="AWS 團隊交接泳道圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Swimlane. Columns are actors and the steps read downward. -->
+          <svg viewBox="0 0 720 632" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="aws-team-title" aria-describedby="aws-team-desc">
+            <title id="aws-team-title">AWS 團隊從拆分 Unit 到核准合併的泳道圖</title>
+            <desc id="aws-team-desc">整合負責人拆分 Units。Unit 團隊領取依賴已合併的 Unit，建置並發布候選提交。整合負責人鎖定該提交，審查人員核准後由整合負責人合併至 main。要求修改時，Unit 團隊重新建置並發布。</desc>
+            <defs>
+              <marker id="aws-team-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+              <marker id="aws-team-approved" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+              </marker>
+            </defs>
+            <g stroke="var(--rule)">
+              <path d="M 20,60 H 700 M 20,620 H 700"/>
+              <path d="M 244,24 V 620 M 476,24 V 620"/>
+            </g>
+            <g text-anchor="middle" class="svg-tier">
+              <text x="132" y="43">整合負責人</text>
+              <text x="360" y="43">Unit 團隊</text>
+              <text x="588" y="43">審查人員</text>
+            </g>
+            <g class="diagram-edge" marker-end="url(#aws-team-arrow)">
+              <path d="M 220,112 H 352 Q 360,112 360,120 V 156"/>
+              <path d="M 360,220 V 248"/>
+              <path d="M 272,280 H 140 Q 132,280 132,288 V 340"/>
+              <path d="M 220,372 H 580 Q 588,372 588,380 V 432"/>
+              <path d="M 676,464 H 688 Q 696,464 696,456 V 288 Q 696,280 688,280 H 448" stroke-dasharray="5 4"/>
+            </g>
+            <path d="M 500,464 H 140 Q 132,464 132,472 V 536"
+                  class="diagram-edge diagram-return" marker-end="url(#aws-team-approved)"/>
+            <text x="588" y="270" text-anchor="middle" class="svg-detail">要求修改</text>
+            <text x="360" y="454" text-anchor="middle" class="svg-detail svg-accent">已核准</text>
+
+            <g text-anchor="middle">
+              <rect x="44" y="80" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="132" y="106" class="svg-step">拆分 Units</text>
+              <text x="132" y="128" class="svg-detail">確認相依順序</text>
+
+              <rect x="272" y="156" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="182" class="svg-step">領取 Unit</text>
+              <text x="360" y="204" class="svg-detail">依賴已合併</text>
+
+              <rect x="272" y="248" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="274" class="svg-step">建置並發布</text>
+              <text x="360" y="296" class="svg-detail">產生候選提交</text>
+
+              <rect x="44" y="340" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="132" y="366" class="svg-step">鎖定候選提交</text>
+              <text x="132" y="388" class="svg-detail">以提交 ID 核對證據</text>
+
+              <rect x="500" y="432" width="176" height="64" rx="6" class="diagram-focus"/>
+              <text x="588" y="458" class="svg-step">人工核准</text>
+              <text x="588" y="480" class="svg-detail">審查指定提交</text>
+
+              <rect x="44" y="536" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="132" y="562" class="svg-step">合併至 main</text>
+              <text x="132" y="584" class="svg-detail">整合已核准的 Unit</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">整合負責人拆分 Units。Unit 團隊在依賴已合併後領取、建置並發布候選提交。整合負責人鎖定該提交，等審查人員核准後再合併至 <code>main</code>。若要求修改，團隊更新並重新發布候選提交。</figcaption>
+      </figure>
+      <p>官方團隊模式支援各隊獨立 clone，或以同一個 repo 的同層 worktree 平行工作。接下來的 <a href="#worktree">Git worktree 練習</a> 用同一台電腦示範第二種方式的 Git 基礎。</p>
+      <p class="fine"><a href="https://github.com/awslabs/aidlc-workflows/blob/main/docs/guide/glossary.md">AWS AI-DLC 名詞表</a> · <a href="https://github.com/awslabs/aidlc-workflows/blob/main/docs/guide/workshop-mode.md#roles-and-topologies">AWS 團隊模式指南</a></p>
+    </section>
+
+    <section class="panel" id="worktree">
+      <h2>兩個 worktree 共用 Git 歷史</h2>
+      <figure class="diagram diagram-worktree">
+        <p class="diagram-hint">向右捲動，查看共用的 Git 歷史。</p>
+        <div class="diagram-scroll" role="region" aria-label="Worktree 架構圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Architecture, doc-inline, static. -->
+          <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="worktree-title worktree-desc">
+            <title id="worktree-title">提交 feature 後、合併前的兩個 Git worktree</title>
+            <desc id="worktree-desc">demo 簽出 main，只看到 README.md。demo-feature 簽出 feature，可看到 README.md 與 feature.txt。兩個工作目錄共用 demo/.git，所以在 demo 也可查到 feature 的提交。</desc>
+            <defs>
+              <marker id="worktree-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="#46656f"/>
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="960" height="600" fill="#fff"/>
+            <text x="40" y="68" class="svg-tier">提交 FEATURE 後、合併前</text>
+            <line x1="40" y1="88" x2="920" y2="88" stroke="#d6e1e4"/>
+            <text x="72" y="144" class="svg-tier">各自的工作目錄</text>
+            <text x="720" y="228" class="svg-tier">同一個 Git repo</text>
+
+            <path d="M 312,232 H 444 Q 452,232 452,240 V 288 Q 452,296 460,296 H 720"
+                  fill="none" stroke="#46656f" stroke-width="2" marker-end="url(#worktree-arrow)"/>
+            <path d="M 312,416 H 476 Q 484,416 484,408 V 352 Q 484,344 492,344 H 720"
+                  fill="none" stroke="#46656f" stroke-width="2" marker-end="url(#worktree-arrow)"/>
+
+            <rect x="72" y="176" width="240" height="112" rx="6" fill="#f0f4f5" stroke="#46656f"/>
+            <text x="88" y="210" class="svg-name svg-mono">demo</text>
+            <text x="88" y="240" class="svg-detail">分支 <tspan class="svg-mono">main</tspan></text>
+            <text x="88" y="264" class="svg-detail svg-mono">README.md</text>
+
+            <rect x="72" y="360" width="240" height="112" rx="6" fill="#f0f4f5" stroke="#46656f"/>
+            <text x="88" y="394" class="svg-name svg-mono">demo-feature</text>
+            <text x="88" y="424" class="svg-detail">分支 <tspan class="svg-mono">feature</tspan></text>
+            <text x="88" y="448" class="svg-detail svg-mono">README.md, feature.txt</text>
+
+            <rect x="720" y="248" width="200" height="144" rx="6" fill="var(--diagram-tint)" stroke="var(--diagram-accent)" stroke-width="2"/>
+            <text x="736" y="285" class="svg-name svg-accent">共用 Git 歷史</text>
+            <text x="736" y="319" class="svg-detail svg-mono">demo/.git</text>
+            <text x="736" y="352" class="svg-detail svg-mono">First commit</text>
+            <text x="736" y="376" class="svg-detail svg-mono">Add the feature</text>
+
+            <line x1="40" y1="520" x2="920" y2="520" stroke="#d6e1e4"/>
+            <text x="40" y="557" class="svg-detail">兩個資料夾各自簽出分支，可以查到彼此的提交。</text>
+          </svg>
+        </div>
+        <figcaption class="fine">這是 <code>feature</code> 已提交、<code>main</code> 尚未合併的狀態。在 <code>demo</code> 用 <code>git log --oneline feature</code> 已看得到提交，工作目錄仍跟著 <code>main</code>，所以還沒有 <code>feature.txt</code>。另做 <code>git clone</code> 會建立一個獨立 repo。</figcaption>
+      </figure>
+    </section>
+
+    <section class="panel" id="progress">
+      <h2>練習進度</h2>
+      <p class="callout">這是選做的 Git 練習。把 <code>demo</code> 和 <code>demo-feature</code> 放在 <code>accountable</code> 旁邊，讓練習的提交和清理都留在獨立的 repo。</p>
+      <div class="progress-status" aria-live="polite">
+        <p class="progress-total" id="progress-total">完成 0／5 步</p>
+        <progress id="progress-meter" value="0" max="5" aria-label="練習進度"></progress>
+        <p>下一步是<a id="next-step" href="#step-1">建立練習 repo</a>。</p>
+      </div>
+      <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
+      <ol class="overview">
+        <li><span class="num" aria-hidden="true">01</span><a href="#step-1">建立練習 repo</a><span class="pill" data-step-status="1" data-state="next">下一步</span></li>
+        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">新增 worktree</a><span class="pill" data-step-status="2" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">03</span><a href="#step-3">在 feature 提交變更</a><span class="pill" data-step-status="3" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在 main 驗證共用歷史</a><span class="pill" data-step-status="4" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">合併並清理</a><span class="pill" data-step-status="5" data-state="pending">待完成</span></li>
+      </ol>
+    </section>
+
+    <section class="panel" id="step-1">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">1</span>
+        <h2>建立練習 repo</h2>
+        <span class="pill" data-step-status="1" data-state="next">下一步</span>
+      </header>
+      <p>從 <code>accountable</code> 的終端機回到上一層，建立全新的 <code>demo</code>。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · 從 accountable 開始</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>cd ..
+git init -b main demo</code></pre>
+      </div>
+      <p>在 VS Code 開啟 <code>demo</code> 資料夾，新建 <code>README.md</code>，輸入 <code># Demo</code> 並儲存。在該視窗的終端機提交。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo / main</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git add README.md
+git commit -m "First commit"</code></pre>
+      </div>
+      <label class="checklist"><input type="checkbox" id="done-1"><span><code>demo</code> 的 <code>main</code> 已有 <code>First commit</code>。</span></label>
+    </section>
+
+    <section class="panel" id="step-2">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">2</span>
+        <h2>新增 worktree</h2>
+        <span class="pill" data-step-status="2" data-state="pending">待完成</span>
+      </header>
+      <p>在 <code>demo</code> 建立新的 <code>feature</code> 分支，並直接在旁邊的 <code>demo-feature</code> 資料夾簽出。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo / main</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git worktree add ../demo-feature -b feature
+git worktree list</code></pre>
+      </div>
+      <label class="checklist"><input type="checkbox" id="done-2"><span>清單同時列出 <code>demo [main]</code> 和 <code>demo-feature [feature]</code>。</span></label>
+    </section>
+
+    <section class="panel" id="step-3">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">3</span>
+        <h2>在 feature 提交變更</h2>
+        <span class="pill" data-step-status="3" data-state="pending">待完成</span>
+      </header>
+      <p>另開一個 VS Code 視窗，開啟 <code>demo-feature</code>。新建 <code>feature.txt</code>，寫入一行文字並儲存，再在第二個視窗的終端機提交。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo-feature / feature</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git add feature.txt
+git commit -m "Add the feature"</code></pre>
+      </div>
+      <label class="checklist"><input type="checkbox" id="done-3"><span><code>feature</code> 已出現 <code>Add the feature</code> 提交。</span></label>
+    </section>
+
+    <section class="panel" id="step-4">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">4</span>
+        <h2>在 main 驗證共用歷史</h2>
+        <span class="pill" data-step-status="4" data-state="pending">待完成</span>
+      </header>
+      <p>回到第一個 VS Code 視窗的 <code>demo</code> 終端機。先列出實際檔案，再查詢 <code>feature</code> 的歷史。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo / main</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>ls
+git log --oneline feature</code></pre>
+      </div>
+      <p><code>ls</code> 只列出 <code>README.md</code>，但 <code>git log</code> 會顯示 <code>Add the feature</code>。兩個資料夾共用同一個 repo，可直接查到對方的提交。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo / main · 預期失敗</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git checkout feature</code></pre>
+      </div>
+      <p class="callout">Git 會指出 <code>feature</code> 已在 <code>demo-feature</code> 簽出。預設同一個分支只能在一個 worktree 簽出，所以 <code>demo</code> 仍停在 <code>main</code>。</p>
+      <label class="checklist"><input type="checkbox" id="done-4"><span>我在 <code>demo</code> 看到了 <code>feature</code> 的提交，也看到了預期的 checkout 錯誤。</span></label>
+    </section>
+
+    <section class="panel" id="step-5">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">5</span>
+        <h2>合併並清理</h2>
+        <span class="pill" data-step-status="5" data-state="pending">待完成</span>
+      </header>
+      <p>先關閉 <code>demo-feature</code> 的 VS Code 視窗，再回到 <code>demo</code> 的終端機合併。這段練習中 <code>main</code> 在分支建立後沒有新增提交，Git 預設會把 <code>main</code> 快轉到 <code>feature</code> 的提交。確認合併成功後，移除 worktree 和已合併的分支。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo / main · 合併</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git merge feature</code></pre>
+      </div>
+      <div class="code">
+        <div class="code-head"><span>終端機 · demo / main · 清理與確認</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git worktree remove ../demo-feature
+git branch -d feature
+git worktree list</code></pre>
+      </div>
+      <label class="checklist"><input type="checkbox" id="done-5"><span><code>feature.txt</code> 已出現在 <code>demo</code>，worktree 清單只剩 <code>demo [main]</code>。</span></label>
+      <p class="fine">確認結果後，可關閉 VS Code 視窗並移除練習用的 <code>demo</code> 資料夾。</p>
+    </section>
+  </main>
+</div>
+
+<footer class="footer shell fine">
+  <a href="../course/cheap_llm_instructions/week2day1.md">低成本模型路線使用同一套 Git 練習</a> · <a href="https://diagramdesign.dev/">Diagram Design</a>
+</footer>
+<div class="sr-only" id="copy-status" role="status"></div>
+
+<script>
+const copyStatus = document.getElementById('copy-status');
+
+function selectCode(code) {
+  const selection = window.getSelection();
+  if (!selection) return null;
+
+  const range = document.createRange();
+  range.selectNodeContents(code);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return selection;
+}
+
+document.querySelectorAll('.code').forEach((block) => {
+  const code = block.querySelector('pre code');
+  const button = block.querySelector('.copy');
+  let feedbackTimer;
+
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    let message = '已複製';
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+    } catch {
+      try {
+        const selection = selectCode(code);
+        if (selection && document.execCommand('copy')) {
+          selection.removeAllRanges();
+        } else {
+          message = '請手動複製';
+        }
+      } catch {
+        message = '請手動複製';
+      }
+    }
+    window.clearTimeout(feedbackTimer);
+    copyStatus.textContent = message;
+    button.textContent = message;
+    feedbackTimer = window.setTimeout(() => {
+      button.textContent = '複製';
+      copyStatus.textContent = '';
+    }, 1800);
+  });
+});
+
+const progressKey = 'week2day1-worktree-checklist';
+const checkboxes = [...document.querySelectorAll('.checklist input')];
+const progressTotal = document.getElementById('progress-total');
+const progressMeter = document.getElementById('progress-meter');
+const nextStep = document.getElementById('next-step');
+const nextStepLine = nextStep.parentElement;
+const statusLabels = { done: '完成', next: '下一步', pending: '待完成' };
+
+function updateProgress() {
+  const next = checkboxes.find((checkbox) => !checkbox.checked);
+  const completed = checkboxes.filter((checkbox) => checkbox.checked).length;
+
+  progressTotal.textContent = '完成 ' + completed + '／' + checkboxes.length + ' 步';
+  progressMeter.value = completed;
+  checkboxes.forEach((checkbox) => {
+    const step = checkbox.id.slice('done-'.length);
+    const state = checkbox.checked ? 'done' : checkbox === next ? 'next' : 'pending';
+    document.querySelectorAll('[data-step-status="' + step + '"]').forEach((pill) => {
+      pill.dataset.state = state;
+      pill.textContent = statusLabels[state];
+    });
+  });
+
+  if (next) {
+    const section = next.closest('section');
+    nextStep.href = '#' + section.id;
+    nextStep.textContent = section.querySelector('h2').textContent;
+    if (!nextStep.isConnected) nextStepLine.replaceChildren('下一步是', nextStep, '。');
+  } else {
+    nextStepLine.textContent = '五步練習皆已完成。';
+  }
+}
+
+let savedProgress = [];
+try {
+  const storedProgress = JSON.parse(localStorage.getItem(progressKey));
+  if (Array.isArray(storedProgress)) savedProgress = storedProgress;
+} catch {
+  // Storage can be unavailable when the browser opens a local file.
+}
+
+checkboxes.forEach((checkbox) => {
+  checkbox.checked = savedProgress.includes(checkbox.id);
+  checkbox.addEventListener('change', () => {
+    updateProgress();
+    try {
+      const checkedIds = checkboxes.filter((item) => item.checked).map((item) => item.id);
+      localStorage.setItem(progressKey, JSON.stringify(checkedIds));
+    } catch {
+      // The current page still tracks changes without storage.
+    }
+  });
+});
+updateProgress();
+
+function markCurrentSection() {
+  document.querySelectorAll('.toc-list a').forEach((link) => {
+    if (link.hash === window.location.hash) {
+      link.setAttribute('aria-current', 'location');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+
+window.addEventListener('hashchange', markCurrentSection);
+markCurrentSection();
+</script>
+</body>
+</html>

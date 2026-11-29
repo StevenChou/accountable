@@ -1,5 +1,17 @@
 # 專案進度
 
+## 2026-11-29｜補充 Week 2 Day 1 的 AI SDLC 圖解
+
+- 依課程的《Lifecycles handout》補上五套流程對照表、Anthropic 六階段交接循環圖，以及 AWS 團隊從領取 Unit 到核准合併的泳道圖。附原始指南並連到本課的 Git worktree 練習。[五套流程對照](../notes/week2day1.html#lifecycle-comparison)
+- 用隔離的 Chrome 驗證桌面與 320px 離線版面、局部捲動、目錄鍵盤操作、圖表標籤與連線，以及停用 JavaScript 時的閱讀。複驗八組指令的複製內容和重新整理後的進度保存。
+- `UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描與 99 項測試，包含 40 項 Vitest、39 項 pytest 及 20 項 Playwright。
+
+## 2026-11-29｜Week 2 Day 1 課程筆記
+
+- 整理團隊 AI SDLC 理論與五步 Git worktree 練習，使用 Diagram Design 的內嵌 SVG 架構圖說明兩個 worktree 如何共用 Git 歷史。筆記可直接離線開啟，提供桌面及手機目錄、指令複製與進度勾選。[Week 2 Day 1 課程筆記](../notes/week2day1.html)
+- 用 Chrome 驗證離線版面、鍵盤導覽、圖表捲動、重新整理後的進度保存與停用 JavaScript 時的閱讀。用測試剪貼簿核對八組複製內容，並驗證剪貼簿受限時可手動選取。暫存 Git repo 跑完講義指令，確認共用提交、預期的 checkout 失敗、快轉合併和清理結果。
+- `UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描與 99 項測試，包含 40 項 Vitest、39 項 pytest 及 20 項 Playwright。
+
 ## 2026-11-28｜更新可重用的專案開發模板
 
 - 同步更新可複製的 Markdown 檢核表與流程圖。補上外部服務授權、隔離測試、正式啟動、資料升級與角色存取驗證，以及 Proof 和檢查範圍的核對方式。[專案開發流程速查](../notes/project-development-flow.html#workflow-template)

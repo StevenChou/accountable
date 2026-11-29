@@ -1,5 +1,11 @@
 # 專案進度
 
+## 2026-11-29｜新增 worktree 四步互動圖解
+
+- 以四張可切換的 Diagram Design 架構圖對照工作目錄、分支指向和共用的 Git 提交。加入可展開答案的 checkout 小題，連到練習第 4 步。[Worktree 四步圖解](../notes/week2day1.html#worktree)
+- 在暫存 Git repo 核對四個狀態、預期的 checkout 失敗，以及快轉合併後仍只有兩筆提交。用隔離的 Chrome 驗證桌面與 320px 離線版面、鍵盤切換、停用 JavaScript 時的切換和小題，以及原有的八組指令複製與進度保存。
+- `UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描與 99 項測試，包含 40 項 Vitest、39 項 pytest 及 20 項 Playwright。
+
 ## 2026-11-29｜補充 Week 2 Day 1 的 AI SDLC 圖解
 
 - 依課程的《Lifecycles handout》補上五套流程對照表、Anthropic 六階段交接循環圖，以及 AWS 團隊從領取 Unit 到核准合併的泳道圖。附原始指南並連到本課的 Git worktree 練習。[五套流程對照](../notes/week2day1.html#lifecycle-comparison)

@@ -1,5 +1,13 @@
 # 專案進度
 
+## 2026-11-30｜新增 Week 2 Day 4 課程筆記
+
+- 新增 `notes/week2day4.html`（2,203 行，約 149 KB），整理課程 Day 4「雲端代理與軟體工廠」：代理在本機與雲端執行的差別、兩種共用代理、三個共用雲端代理與啟動它們的事件、工廠的一次執行、代理自行決定並寫進 intent 的 Decisions、工廠的五道限制、帳本先做的原因、merging agent 在每次合併後更新其餘的 PR、工廠與 lead 各自檢查的項目，以及人工審查的界線與五個採用層級。內容取自 Day 4 原文講義、Week 2 課程指南的 Day 4、課程簡報 `AI SDLC W2D4.pptx` 的 15 頁與講者備註，以及 `origin/week2day4-books`、`origin/week2day4-end` 的 `.github/`、`docs/changes/`、`docs/STATUS.md` 與提交紀錄。checkpoint 分支只以 `git log` 和 `git show` 唯讀讀取，沒有切換分支。簡報在課程提供的壓縮檔裡，以唯讀方式讀取，沒有解壓，也沒有放進 repo。
+- 依 Diagram Design 畫 10 張內嵌 SVG：全天的 Gantt、本機與雲端的 Architecture、三個雲端代理的 Architecture、一次執行的 Swimlane、本機提問與工廠自行決定的成對路徑 Flowchart、五道限制的 Layer stack、四份報表讀 books 的 Tree、merging agent 的 Sequence、五個採用層級的橫向 Bar，以及第 2 步的工廠檔案 Tree。每張最多兩個強調。屬性對照的內容另用 19 張表格。Diagram Design skill 沒有安裝在本機，規則讀自它的公開 repo，圖是手寫的。規劃階段原本另請一個代理獨立檢查圖型選擇，它因用量上限中斷，沒有交回結果，各圖的節點數與上限只由一方核對。
+- 練習分兩條路線。checkpoint 路線六步可勾選，預設未完成，本 repo 尚未執行其中任何一步。第 4 步的瀏覽器操作項目取自講義、課程指南與 intent，沒有實際操作過。自己建置的路線列出講義的指令與六份 intent 全文，intent 放在預設收合的區塊並附複製按鈕，這一點和 Day 2、Day 3 只連回講義不同。頁面寫明這條路線沒有在本 repo 執行過。Claude Code 與 GitHub 的 11 項說法對照了 2026-11-30 的現行文件，9 項相符。寫進頁面的補充有四點：Remote Control 在電腦睡眠後會自動重連、`ANTHROPIC_API_KEY` 在非互動模式的優先順序、Claude Code on the web 的方案範圍，以及文件沒有寫明 `stream-json` 必須搭配 `--verbose`。簡報引用的業界數字沒有查證原始來源。
+- Day 1 筆記提到 `review.yml` 的圖說加上連到 Day 4 的連結。`docs/changes/main/` 的 intent 與 plan 補上 Day 4。
+- 驗證：以腳本比對講義的 14 個程式碼區塊，6 份 intent 共 198 行逐字相符，8 個指令區塊的 19 行都在頁面上。頁面的 12 個指令區塊共 34 行，其中 11 行是筆記加入的指令（第二個 clone 的 5 行、`git status`、兩行 `ls`、一行 `git log --first-parent`，以及回到 `main` 的 `npm install` 與 `uv sync`）。工廠的 Plan 提示詞與 `origin/week2day4-end` 的 `1-plan.md` 逐字相符。69 個 id 無重複，頁內錨點、跨檔連結與 SVG 的 marker 參照都存在。透過本機靜態伺服器，用 Playwright 的 Chrome 在 1280px 與 320px 檢查：頁面無橫向溢出，10 張圖的每段文字都在所屬方框與 viewBox 內且互不重疊。逐張截圖目視後，加寬時序圖的一個方框。320px 時 7 張寬圖與 19 張表格可橫向捲動並顯示提示，3 張直式圖內最小字級約 12.7px。進度勾選、重新載入後保留、取消勾選後恢復下一步、六步完成的訊息、指令複製、目錄高亮與 intent 區塊的展開都正常。載入時的一則 console 錯誤是靜態伺服器沒有 `favicon.ico`。停用 JavaScript 的情境沒有測試。`npm run check` 結束碼為 0，Vitest 40 項、pytest 39 項、Playwright 20 項通過。[Day 4 課程筆記](../notes/week2day4.html)
+
 ## 2026-11-30｜新增 Week 2 Day 3 課程筆記
 
 - 新增 `notes/week2day3.html`，整理課程 Day 3「大型程式庫、測試與資安」：每個代理只讀需要的文件、代理會改測試時的三項做法、代理接手分工與合併而人把關的兩個位置、先準備 `main` 與測試輪流、三次合併的衝突、只偶爾失敗的測試、五項並行的工作，以及 coding agent 的三個風險區域。內容取自 Day 3 原文講義、Week 2 課程指南的 Day 3、課程簡報 `AI SDLC W2D3.pptx` 的 24 頁與講者備註，以及 `origin/week2day3-end` 的 `docs/STATUS.md` 與提交紀錄。checkpoint 分支只以 `git log` 和 `git show` 唯讀讀取，沒有切換分支。簡報在課程提供的壓縮檔裡，沒有放進 repo。

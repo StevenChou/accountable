@@ -1,0 +1,2203 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 2 Day 4 · 雲端代理與軟體工廠</title>
+<style>
+:root {
+  --bg: #f0f4f5;
+  --panel: #fff;
+  --ink: #073b4c;
+  --muted: #46656f;
+  --rule: #d6e1e4;
+  --link: #0b6e8f;
+  --tint: #e4ebed;
+  --sea: #06d6a0;
+  --gold: #ffc145;
+  --green: #036b53;
+  --diagram-accent: #a43c24;
+  --diagram-tint: #fff1e9;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: "Instrument Sans", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.7; }
+a { color: var(--link); text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+[hidden] { display: none !important; }
+:target { scroll-margin-top: 20px; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { line-height: 1.35; }
+code, pre { font-family: var(--mono); }
+:not(pre) > code {
+  background: var(--tint);
+  padding: .1em .35em;
+  border-radius: 4px;
+  font-size: .88em;
+  overflow-wrap: anywhere;
+}
+.shell { width: min(1284px, calc(100% - 32px)); margin-inline: auto; }
+.masthead { display: grid; gap: 12px; padding-block: 42px 32px; }
+.eyebrow { color: var(--green); font-size: .85rem; font-weight: 750; letter-spacing: .09em; }
+h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
+.lede { max-width: 48em; color: var(--muted); font-size: 1.06rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; }
+.meta a + a { border-inline-start: 1px solid var(--rule); padding-inline-start: 18px; }
+.layout { display: grid; gap: 20px; }
+.content { display: grid; min-width: 0; gap: 24px; }
+.toc-side { display: none; }
+.toc-mobile { padding: 8px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+.toc-mobile summary { padding: 6px 0; cursor: pointer; font-weight: 700; }
+.toc-title { margin: 0 0 8px 10px; color: var(--muted); font-size: .88rem; font-weight: 700; }
+.toc-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.toc-list a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: .92rem; }
+.toc-list a:hover, .toc-list a[aria-current] { background: var(--panel); color: var(--link); text-decoration: underline; }
+.toc-list .toc-steps { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }
+@media (min-width: 1080px) {
+  .layout { grid-template-columns: 224px minmax(0, 1fr); gap: 40px; }
+  .toc-side { display: block; }
+  .toc-side nav { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; padding: 4px; }
+  .toc-mobile { display: none; }
+}
+.panel {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.panel h2 { font-size: clamp(1.25rem, 2.6vw, 1.6rem); text-wrap: balance; }
+.panel h3 { font-size: 1.04rem; }
+.block { display: grid; min-width: 0; gap: 8px; }
+.fine { color: var(--muted); font-size: .88rem; }
+.terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; }
+.terms div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.terms dt { font-weight: 700; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+.callout { padding: 12px 14px; background: #e0eff5; border-inline-start: 3px solid var(--link); border-radius: 0 8px 8px 0; }
+.callout code, .checklist code { background: var(--panel); }
+.plain-steps { display: grid; gap: 6px; margin: 0; padding-inline-start: 1.5em; }
+
+/* Diagram Design doc-inline canvas. The overflow belongs to the figure. */
+.diagram, .comparison { display: grid; min-width: 0; gap: 8px; container-type: inline-size; }
+.diagram-scroll { min-width: 0; overflow-x: auto; border-block: 1px solid var(--rule); }
+.diagram svg { display: block; width: 100%; min-width: 960px; height: auto; }
+.diagram-wide svg { min-width: 600px; max-width: 720px; margin-inline: auto; }
+.step-diagram svg { min-width: 0; max-width: 432px; margin-inline: auto; }
+.diagram svg text { fill: var(--ink); }
+.diagram svg .svg-detail { font-size: 16px; fill: var(--muted); }
+.diagram svg .svg-label { font-size: 18px; }
+.diagram svg .svg-row { font: 700 16px var(--mono); }
+.diagram svg .svg-step { font-size: 20px; font-weight: 720; }
+.diagram svg .svg-strong { font-weight: 720; }
+.diagram svg .svg-mono { font-family: var(--mono); }
+.diagram svg .svg-accent { fill: var(--diagram-accent); }
+.diagram.step-diagram .svg-detail { font-size: 18px; }
+.diagram .diagram-node { fill: var(--panel); stroke: var(--muted); }
+.diagram .diagram-focus { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+.diagram .diagram-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.diagram .diagram-return { stroke: var(--diagram-accent); }
+.diagram .diagram-axis { fill: none; stroke: var(--muted); stroke-width: 1; }
+.diagram .gantt-bar { fill: var(--tint); stroke: var(--muted); }
+.diagram .graph-commit { fill: var(--muted); }
+/* Diagram types beyond Day 1: swimlane headers, containers, milestones, sequence. */
+.diagram svg .svg-tier { font-size: 16px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+.diagram .diagram-store { fill: var(--bg); stroke: var(--muted); }
+.diagram .diagram-dashed { stroke-dasharray: 5 4; }
+.diagram .gantt-focus { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+.diagram .gantt-milestone { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+.diagram .seq-lifeline { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .seq-activation { fill: var(--tint); stroke: var(--muted); stroke-width: .8; }
+/* Day 4 additions: zones, the loop frame and the chart grid. */
+.diagram .diagram-zone { fill: var(--bg); stroke: var(--rule); }
+.diagram .seq-frame { fill: none; stroke: var(--muted); stroke-width: 1; }
+.diagram .chart-grid { fill: none; stroke: var(--rule); stroke-width: 1; }
+.diagram-hint { display: none; color: var(--muted); font-size: .85rem; }
+@container (width < 760px) {
+  .comparison .diagram-hint { display: block; }
+}
+@container (width < 600px) {
+  .diagram-wide .diagram-hint { display: block; }
+}
+
+.lifecycle-table {
+  width: 100%;
+  min-width: 760px;
+  border-spacing: 0;
+  text-align: left;
+  font-size: .89rem;
+  line-height: 1.45;
+}
+.lifecycle-table th, .lifecycle-table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.lifecycle-table thead th { color: var(--muted); font-weight: 720; border-bottom-color: var(--muted); }
+.lifecycle-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--rule); }
+.lifecycle-table tbody tr:last-child > * { border-bottom: 0; }
+.lifecycle-table .focus-cell { color: var(--diagram-accent); background: var(--diagram-tint); }
+.lifecycle-table code { white-space: nowrap; }
+.stage-detail { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.first-nowrap th:first-child { white-space: nowrap; }
+.wide-second td:nth-child(2) { min-width: 15em; }
+
+.progress-status { display: grid; gap: 5px; }
+.progress-total { font-weight: 750; font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 10px; accent-color: var(--green); }
+.overview { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.overview li {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.overview li:last-child { border-bottom: 0; padding-bottom: 0; }
+.overview .num { color: var(--muted); font: .9rem var(--mono); }
+.pill { padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--tint); font-size: .8rem; font-weight: 700; }
+.pill[data-state="next"] { background: var(--gold); }
+.pill[data-state="done"] { background: var(--sea); }
+.step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.step-no {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sea);
+  font: 700 1rem var(--mono);
+}
+.step-head h2 { flex: 1 1 10em; }
+.code { min-width: 0; overflow: hidden; border-radius: 8px; background: var(--ink); color: #e4edef; }
+.code-head {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid #286073;
+  color: #b5ced4;
+  font-size: .84rem;
+}
+.code pre { margin: 0; padding: 10px 14px 14px; overflow-x: auto; font-size: .88rem; line-height: 1.6; }
+.code.prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.intent-full { min-width: 0; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px; }
+.intent-full summary { cursor: pointer; font-weight: 700; }
+.intent-full .code { margin-top: 8px; }
+.copy {
+  font: inherit;
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #518090;
+  border-radius: 5px;
+  color: #fff;
+  background: #0e4b5f;
+  cursor: pointer;
+}
+.copy:hover { background: #145c73; }
+.copy:focus-visible { outline-color: var(--sea); }
+.checklist { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--tint); cursor: pointer; }
+.checklist input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; accent-color: var(--green); }
+.checklist input:checked + span { text-decoration: line-through; text-decoration-color: var(--muted); }
+.footer { padding-block: 28px 48px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) {
+  .masthead { padding-block: 28px 20px; }
+  .terms { grid-template-columns: 1fr; gap: 8px; }
+}
+@media print {
+  body { background: white; color: #111; }
+  .shell { width: 100%; }
+  .layout { display: block; }
+  .panel { break-inside: avoid; margin-bottom: 16px; }
+  .toc-side, .toc-mobile, .copy, .diagram-hint { display: none; }
+  .diagram-scroll { overflow: visible; }
+  .diagram svg, .lifecycle-table { min-width: 0; }
+  .lifecycle-table th:first-child { position: static; }
+}
+</style>
+</head>
+<body>
+<header class="masthead shell">
+  <p class="eyebrow">ED DONNER · WEEK 2 DAY 4</p>
+  <h1>雲端代理與軟體工廠：六個 issue 各由一個雲端代理做到 pull request</h1>
+  <p class="lede">工廠是 GitHub 上的三個 workflow。Issue 加上 <code>factory</code> 標籤後，雲端的代理在自己的分支從 Plan 做到 Test 並開出 draft pull request，第二個代理審查，第一個代理修正，lead 審查並合併。帳本先單獨做完，接著四份報表與 quote to invoice 同時進行。簡報說明雲端代理、兩種共用代理，以及各團隊把人工審查的界線畫在哪裡。</p>
+  <div class="meta">
+    <a href="week2day3.html">← Week 2 Day 3 筆記</a>
+    <a href="../course/instructions/week2day4.md">Day 4 原文講義</a>
+  </div>
+</header>
+
+<div class="layout shell">
+  <aside class="toc-side">
+    <nav aria-label="桌面目錄">
+      <p class="toc-title">目錄</p>
+      <ul class="toc-list">
+        <li><a href="#overview">今天的流程</a></li>
+        <li><a href="#cloud-agents">代理在哪一台電腦執行</a></li>
+        <li><a href="#shared-agents">兩種共用代理</a></li>
+        <li><a href="#factory">軟體工廠與三個雲端代理</a></li>
+        <li><a href="#factory-run">工廠的一次執行</a></li>
+        <li><a href="#decisions">代理自己決定並寫下來</a></li>
+        <li><a href="#guardrails">工廠的五道限制</a></li>
+        <li><a href="#books">帳本先做</a></li>
+        <li><a href="#merge">一次合併一項</a></li>
+        <li><a href="#results">工廠與 lead 各檢查什麼</a></li>
+        <li><a href="#how-far">人工審查的界線</a></li>
+        <li><a href="#progress">練習進度</a></li>
+        <li class="toc-steps"><a href="#step-1">1. 讀 books 的 intent</a></li>
+        <li><a href="#step-2">2. 讀工廠的檔案</a></li>
+        <li><a href="#step-3">3. 啟動 week2day4-end</a></li>
+        <li><a href="#step-4">4. 在瀏覽器看四份報表</a></li>
+        <li><a href="#step-5">5. 讀交接文件</a></li>
+        <li><a href="#step-6">6. 回到自己的 main</a></li>
+        <li class="toc-steps"><a href="#build">自己建置的路線</a></li>
+        <li><a href="#sources">資料來源與限制</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <details class="toc-mobile">
+    <summary>目錄</summary>
+    <nav aria-label="手機目錄">
+      <ul class="toc-list">
+        <li><a href="#overview">今天的流程</a></li>
+        <li><a href="#cloud-agents">代理在哪一台電腦執行</a></li>
+        <li><a href="#shared-agents">兩種共用代理</a></li>
+        <li><a href="#factory">軟體工廠與三個雲端代理</a></li>
+        <li><a href="#factory-run">工廠的一次執行</a></li>
+        <li><a href="#decisions">代理自己決定並寫下來</a></li>
+        <li><a href="#guardrails">工廠的五道限制</a></li>
+        <li><a href="#books">帳本先做</a></li>
+        <li><a href="#merge">一次合併一項</a></li>
+        <li><a href="#results">工廠與 lead 各檢查什麼</a></li>
+        <li><a href="#how-far">人工審查的界線</a></li>
+        <li><a href="#progress">練習進度</a></li>
+        <li class="toc-steps"><a href="#step-1">1. 讀 books 的 intent</a></li>
+        <li><a href="#step-2">2. 讀工廠的檔案</a></li>
+        <li><a href="#step-3">3. 啟動 week2day4-end</a></li>
+        <li><a href="#step-4">4. 在瀏覽器看四份報表</a></li>
+        <li><a href="#step-5">5. 讀交接文件</a></li>
+        <li><a href="#step-6">6. 回到自己的 main</a></li>
+        <li class="toc-steps"><a href="#build">自己建置的路線</a></li>
+        <li><a href="#sources">資料來源與限制</a></li>
+      </ul>
+    </nav>
+  </details>
+
+  <main class="content">
+    <section class="panel" id="overview">
+      <h2>今天的流程</h2>
+      <p>今天由軟體工廠建置 Accountable 的會計功能。Lead 寫 issue 並加上 <code>factory</code> 標籤，GitHub 的電腦上各有一個代理把 issue 做到 pull request，lead 審查並合併。講義建議學員跟著 Ed 的兩個 checkpoint 看結果，不必自己執行工廠。</p>
+      <dl class="terms">
+        <div><dt>工廠</dt><dd>三個 GitHub Actions workflow，加上 <code>.github/factory/</code> 裡的九份提示詞與一支腳本。</dd></div>
+        <div><dt>帳本先做</dt><dd>四份報表都讀帳本（books）。books 單獨進工廠，合併後其餘的 issue 才加標籤。</dd></div>
+        <div><dt>五項同時</dt><dd>四份報表與 quote to invoice 各由一個代理在各自的雲端電腦上建置。</dd></div>
+      </dl>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看後半段的合併。</p>
+        <div class="diagram-scroll" role="region" aria-label="Ed 的工廠執行時間軸，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Gantt. Positions follow the commit times, two checkpoints are dashed milestones, and the books bar that runs alone first is the only accent. -->
+          <svg viewBox="0 0 720 528" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="run-gantt-title" aria-describedby="run-gantt-desc">
+            <title id="run-gantt-title">Ed 的工廠執行時間軸與兩個 checkpoint</title>
+            <desc id="run-gantt-desc">橫軸是工廠的檔案提交到 main 之後的經過時間。books 的階段提交從 0:09 到 2:18，2:27 併入 main，這個時點對應 week2day4-books。另外五項的 Plan 提交落在 2:37 到 2:41。最後一筆階段提交分別在 3:36、4:13、4:35、4:43、5:28，併入 main 的時間分別是 3:49、5:07、5:40、6:26、7:57。lead 在 8:48 於 main 提交最後一筆修正，這個時點對應 week2day4-end。</desc>
+            <g class="diagram-axis">
+              <path d="M 184,484 H 694"/>
+              <path d="M 184,484 v 6 M 240,484 v 6 M 296,484 v 6 M 352,484 v 6 M 408,484 v 6 M 464,484 v 6 M 520,484 v 6 M 576,484 v 6 M 632,484 v 6 M 688,484 v 6"/>
+            </g>
+            <g class="gantt-milestone">
+              <path d="M 321,16 V 468"/>
+              <path d="M 677,16 V 468"/>
+            </g>
+            <g class="diagram-edge">
+              <path d="M 184,108 H 677"/>
+              <path d="M 184,108 V 164 H 192.5"/>
+              <path d="M 312.5,164 H 321" class="diagram-dashed"/>
+              <path d="M 386,220 H 398" class="diagram-dashed"/>
+              <path d="M 420,276 H 471" class="diagram-dashed"/>
+              <path d="M 440.5,332 H 501" class="diagram-dashed"/>
+              <path d="M 448.5,388 H 544" class="diagram-dashed"/>
+              <path d="M 490,444 H 629.5" class="diagram-dashed"/>
+            </g>
+            <rect x="192.5" y="152" width="120" height="24" rx="4" class="gantt-focus"/>
+            <rect x="331" y="208" width="55" height="24" rx="4" class="gantt-bar"/>
+            <rect x="331.5" y="264" width="88.5" height="24" rx="4" class="gantt-bar"/>
+            <rect x="332.5" y="320" width="108" height="24" rx="4" class="gantt-bar"/>
+            <rect x="334" y="376" width="114.5" height="24" rx="4" class="gantt-bar"/>
+            <rect x="334.5" y="432" width="155.5" height="24" rx="4" class="gantt-bar"/>
+            <g class="graph-commit">
+              <circle cx="184" cy="108" r="6"/>
+              <circle cx="321" cy="108" r="6"/>
+              <circle cx="398" cy="108" r="6"/>
+              <circle cx="471" cy="108" r="6"/>
+              <circle cx="501" cy="108" r="6"/>
+              <circle cx="544" cy="108" r="6"/>
+              <circle cx="629.5" cy="108" r="6"/>
+              <circle cx="677" cy="108" r="6"/>
+              <circle cx="321" cy="164" r="4"/>
+              <circle cx="398" cy="220" r="4"/>
+              <circle cx="471" cy="276" r="4"/>
+              <circle cx="501" cy="332" r="4"/>
+              <circle cx="544" cy="388" r="4"/>
+              <circle cx="629.5" cy="444" r="4"/>
+            </g>
+
+            <text x="16" y="104" class="svg-row">main</text>
+            <text x="16" y="125" class="svg-detail">lead 合併</text>
+            <text x="16" y="160" class="svg-row">books</text>
+            <text x="16" y="181" class="svg-detail">帳本</text>
+            <text x="16" y="216" class="svg-row">quote-to-invoice</text>
+            <text x="16" y="237" class="svg-detail">報價轉發票</text>
+            <text x="16" y="272" class="svg-row">profit-and-loss</text>
+            <text x="16" y="293" class="svg-detail">損益表</text>
+            <text x="16" y="328" class="svg-row">aged-balances</text>
+            <text x="16" y="349" class="svg-detail">帳齡分析</text>
+            <text x="16" y="384" class="svg-row">balance-sheet</text>
+            <text x="16" y="405" class="svg-detail">資產負債表</text>
+            <text x="16" y="440" class="svg-row">journal</text>
+            <text x="16" y="461" class="svg-detail">日記帳</text>
+
+            <text x="329" y="28" class="svg-detail svg-mono">week2day4-books</text>
+            <text x="329" y="49" class="svg-detail">2:27 · books 已併入</text>
+            <text x="669" y="28" text-anchor="end" class="svg-detail svg-mono">week2day4-end</text>
+            <text x="669" y="49" text-anchor="end" class="svg-detail">8:48 · 最後一筆修正</text>
+
+            <text x="514" y="92" text-anchor="middle" class="svg-detail">lead 依序合併五項</text>
+            <text x="252.5" y="170" text-anchor="middle" class="svg-detail svg-accent svg-strong">先單獨做完</text>
+            <g text-anchor="end" class="svg-detail">
+              <text x="398" y="202">3:49 併入</text>
+              <text x="471" y="258">5:07 併入</text>
+              <text x="501" y="314">5:40 併入</text>
+              <text x="544" y="370">6:26 併入</text>
+              <text x="629.5" y="426">7:57 併入</text>
+            </g>
+
+            <g text-anchor="middle" class="svg-detail">
+              <text x="184" y="512">0</text>
+              <text x="240" y="512">1</text>
+              <text x="296" y="512">2</text>
+              <text x="352" y="512">3</text>
+              <text x="408" y="512">4</text>
+              <text x="464" y="512">5</text>
+              <text x="520" y="512">6</text>
+              <text x="576" y="512">7</text>
+              <text x="632" y="512">8</text>
+              <text x="688" y="512">9 小時</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">橫軸從工廠的檔案提交到 <code>main</code> 起算（2026-11-06 02:31:49 UTC），位置依提交時間等比例繪製。<code>2:27</code> 表示起算後 2 小時 27 分，不是時鐘時間。長條從 Plan 提交畫到工廠最後一筆階段提交，虛線延伸到併入 <code>main</code> 的時點，對應 <code>main</code> 那一列的圓點。兩條直的虛線是練習要切換的兩個 checkpoint。</figcaption>
+      </figure>
+      <p>從起算到最後一項併入是 7 小時 57 分。books 單獨進行，2:27 併入。另外五項的 Plan 提交落在 2:37 到 2:41，五個代理同時工作，最後一筆階段提交在 3:36 到 5:28 之間。合併由 lead 一項一項做：最後一筆階段提交到併入 <code>main</code> 的間隔依序是 13、55、65、103、149 分鐘。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看間隔與其中的提交，變更會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="六項變更的提交時間對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">六項變更的 Plan 提交、最後一筆階段提交、併入 main 的時間，以及兩者的間隔</caption>
+            <thead>
+              <tr>
+                <th scope="col">變更</th>
+                <th scope="col">Plan 提交</th>
+                <th scope="col">最後一筆階段提交</th>
+                <th scope="col">併入 <code>main</code></th>
+                <th scope="col">間隔</th>
+                <th scope="col">間隔內的提交</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>books</code></th>
+                <td>02:41</td>
+                <td>04:49<span class="stage-detail">Deploy: review fixes</span></td>
+                <td>04:58</td>
+                <td>9 分</td>
+                <td>無</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>quote-to-invoice</code></th>
+                <td>05:09</td>
+                <td>06:08<span class="stage-detail">Deploy: review</span></td>
+                <td>06:21</td>
+                <td>13 分</td>
+                <td>無</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>profit-and-loss</code></th>
+                <td>05:09</td>
+                <td>06:44<span class="stage-detail">Deploy: review</span></td>
+                <td>07:39</td>
+                <td>55 分</td>
+                <td>merging agent 把 <code>main</code> 併進分支 1 次，lead 修正 1 筆</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>aged-balances</code></th>
+                <td>05:10</td>
+                <td>07:06<span class="stage-detail">Deploy: review fixes</span></td>
+                <td>08:11</td>
+                <td>65 分</td>
+                <td>併進 2 次，lead 修正 1 筆</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>balance-sheet</code></th>
+                <td>05:12</td>
+                <td>07:14<span class="stage-detail">Deploy: review fixes</span></td>
+                <td>08:57</td>
+                <td>103 分</td>
+                <td>併進 3 次，lead 修正 2 筆</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>journal</code></th>
+                <td>05:13</td>
+                <td>07:59<span class="stage-detail">Deploy: review</span></td>
+                <td>10:29</td>
+                <td>149 分</td>
+                <td>2 筆把 <code>main</code> 帶進分支的提交，lead 修正 1 筆</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">時間是 2026-11-06 的 UTC，取自 <code>git log origin/week2day4-end</code>。間隔以含秒的提交時間計算後取整數分。五項的 Plan 提交都以 books 的合併提交 <code>52fe0cb</code> 為父提交。</figcaption>
+      </figure>
+      <p class="fine">沒有 <code>Deploy: review fixes</code> 提交的三項，工廠在審查之後仍執行了審查修正階段，只是沒有產生改動。簡報備註記載的執行時間是：books 137 分鐘，四份報表各 113 到 194 分鐘，quote to invoice 70 分鐘。課程指南建議 Pro 方案一次只給一個 issue 加標籤，因為四項同時執行會用掉方案的大量額度。</p>
+    </section>
+
+    <section class="panel" id="cloud-agents">
+      <h2>代理在哪一台電腦執行</h2>
+      <p>雲端代理是在雲端的一台電腦上執行的 coding agent。你的電腦關機後它繼續工作，結束時交回一個分支與一份 pull request。簡報用下表對照本機與雲端。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可比較兩種位置，項目會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="本機代理與雲端代理對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">代理在你的電腦與在雲端執行的四項差別</caption>
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col">在你的電腦</th>
+                <th scope="col">在雲端</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">在哪裡執行</th>
+                <td>你的筆電</td>
+                <td>雲端裡它自己的一台電腦</td>
+              </tr>
+              <tr>
+                <th scope="row">何時工作</th>
+                <td>工作階段開著的時候</td>
+                <td>筆電關上後仍繼續</td>
+              </tr>
+              <tr>
+                <th scope="row">交回什麼</th>
+                <td>你資料夾裡的改動</td>
+                <td>一個分支與一份 pull request</td>
+              </tr>
+              <tr>
+                <th scope="row">例子</th>
+                <td>Claude Code、Codex、Copilot</td>
+                <td>Claude Code on the web、Codex cloud、Copilot 的 cloud agent<span class="stage-detail">課程指南另列 Cursor 的 cloud agents</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自簡報第 4 頁。</figcaption>
+      </figure>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看雲端的路徑。</p>
+        <div class="diagram-scroll" role="region" aria-label="手機連到本機代理與雲端代理的兩條路徑，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Architecture. Two zones, one entry point above them, and the cloud agent is the single focal node. -->
+          <svg viewBox="0 0 720 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cloud-title" aria-describedby="cloud-desc">
+            <title id="cloud-title">從手機連到本機代理與雲端代理的兩條路徑</title>
+            <desc id="cloud-desc">手機或瀏覽器有兩條路徑。用 /remote-control 連到的是你電腦上的代理，改動留在你的資料夾。另一條連到雲端的代理，它在自己的電腦上工作，筆電關上後仍繼續，結束時把分支推送到 GitHub，等人審查。</desc>
+            <defs>
+              <marker id="cloud-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <rect x="16" y="120" width="336" height="256" rx="8" class="diagram-zone"/>
+            <rect x="368" y="120" width="336" height="256" rx="8" class="diagram-zone"/>
+            <text x="32" y="148" class="svg-tier">你的電腦</text>
+            <text x="384" y="148" class="svg-tier">雲端</text>
+            <g class="diagram-edge" marker-end="url(#cloud-arrow)">
+              <path d="M 256,44 H 192 Q 184,44 184,52 V 168"/>
+              <path d="M 464,44 H 528 Q 536,44 536,52 V 168"/>
+              <path d="M 184,232 V 296"/>
+              <path d="M 536,232 V 296"/>
+            </g>
+            <text x="174" y="100" text-anchor="end" class="svg-detail svg-mono">/remote-control</text>
+            <text x="546" y="100" class="svg-detail">開始並查看工作</text>
+            <text x="196" y="270" class="svg-detail">改動留在資料夾</text>
+            <text x="548" y="270" class="svg-detail">推送分支</text>
+
+            <g text-anchor="middle">
+              <rect x="256" y="16" width="208" height="56" rx="6" class="diagram-node"/>
+              <text x="360" y="51" class="svg-step">手機或瀏覽器</text>
+
+              <rect x="72" y="168" width="224" height="64" rx="6" class="diagram-node"/>
+              <text x="184" y="194" class="svg-step">本機的代理</text>
+              <text x="184" y="216" class="svg-detail">工作階段開著才工作</text>
+
+              <rect x="72" y="296" width="224" height="64" rx="6" class="diagram-node"/>
+              <text x="184" y="322" class="svg-step">你的資料夾</text>
+              <text x="184" y="344" class="svg-detail">電腦上的 repo</text>
+
+              <rect x="424" y="168" width="224" height="64" rx="6" class="diagram-focus"/>
+              <text x="536" y="194" class="svg-step svg-accent">雲端的代理</text>
+              <text x="536" y="216" class="svg-detail">筆電關上後仍繼續</text>
+
+              <rect x="424" y="296" width="224" height="64" rx="6" class="diagram-node"/>
+              <text x="536" y="322" class="svg-step">分支與 pull request</text>
+              <text x="536" y="344" class="svg-detail">在 GitHub 上等人審查</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">兩條路徑都能從手機操作，差別在代理執行的位置。<code>/remote-control</code> 的工作階段仍在你的電腦執行，手機只是遠端的操作介面。Claude Code 現行文件記載：電腦睡眠或斷線後恢復時會自動重連，<code>claude</code> 程序停止後工作階段才離線。</figcaption>
+      </figure>
+      <p class="fine">對照 2026-11-30 的 Claude Code 文件：Claude Code on the web 提供給 Pro、Max、Ultra、Team 方案，以及特定席次的 Enterprise。文件的寫法是工作階段結束後可以從 claude.ai/code 建立 PR。Claude 的 iOS 與 Android App 可以開始並操作雲端工作階段。Ed 在影片中用手機以 Claude Code on the web 啟動 quote to invoice。</p>
+    </section>
+
+    <section class="panel" id="shared-agents">
+      <h2>兩種共用代理</h2>
+      <p>「共用代理」在團隊裡有兩種意思。<a href="week2day1.html#two-person">Day 1 的筆記</a>已提過這個區分，簡報第 5 頁用五個項目對照。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可比較兩種共用代理，項目會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="兩種共用代理對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">共用的代理定義與共用的雲端代理，在五個項目上的差別</caption>
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col">共用的代理定義</th>
+                <th scope="col">共用的雲端代理</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">是什麼</th>
+                <td>repo 裡的一個檔案，例如 <code>.claude/agents/reviewer.md</code></td>
+                <td>雲端的一個代理，整個團隊都能用</td>
+              </tr>
+              <tr>
+                <th scope="row">誰執行</th>
+                <td>每位開發者在自己的 coding agent 裡執行，時機由自己決定</td>
+                <td>團隊的事件或一則訊息啟動每一項工作</td>
+              </tr>
+              <tr>
+                <th scope="row">負責人</th>
+                <td>整個團隊</td>
+                <td>團隊裡的一個人</td>
+              </tr>
+              <tr>
+                <th scope="row">身分</th>
+                <td>以執行者的身分工作</td>
+                <td>以它自己的名義工作</td>
+              </tr>
+              <tr>
+                <th scope="row">例子</th>
+                <td>課程的 <code>reviewer</code> subagent。AWS AI-DLC v2 的 11 個 domain agent</td>
+                <td>Claude Tag，在 Slack 接收請求。Copilot 審查每一份 pull request</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自簡報第 5 頁。Claude 現行文件記載 Claude Tag 提供給 Team 與 Enterprise 方案，它開的 pull request 以 Claude GitHub App 為作者。</figcaption>
+      </figure>
+      <p>今天的三個雲端代理屬於右欄：各由一個 GitHub 事件啟動，負責人是 lead。factory 與 merging agent 的提交以 <code>Accountable factory</code> 署名。左欄的 <code>reviewer</code> 定義沒有消失，雲端的審查用的是同一份 <code>.claude/agents/reviewer.md</code>。</p>
+    </section>
+
+    <section class="panel" id="factory">
+      <h2>軟體工廠與三個共用雲端代理</h2>
+      <p>簡報的定義：軟體工廠是一條由代理組成的生產線，把每個 issue 帶過每一個階段，做到 pull request。人寫 issue，並審查 pull request。</p>
+      <p>課程的團隊有一位 integration lead 與數位開發者，每個人各有自己的代理。另外有三個共用的雲端代理，負責人都是 lead。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看 PR 與 main。</p>
+        <div class="diagram-scroll" role="region" aria-label="三個共用雲端代理與啟動它們的事件，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Architecture. Seven nodes, arrows labelled with the event that starts each agent, and the factory is the single focal node. -->
+          <svg viewBox="0 0 720 416" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="agents-title" aria-describedby="agents-desc">
+            <title id="agents-title">三個共用雲端代理與啟動它們的事件</title>
+            <desc id="agents-desc">lead 給 issue 加上標籤，啟動 factory。factory 開出 PR。lead 把 PR 合併進 main。合併產生的 push 啟動 merging agent，它把 main 併進其餘的 factory PR。另一條路徑：開發者自己開的 PR 啟動 review agent，它在 PR 留下審查報告。</desc>
+            <defs>
+              <marker id="agents-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <g class="diagram-edge" marker-end="url(#agents-arrow)">
+              <path d="M 192,48 H 272"/>
+              <path d="M 448,48 H 520"/>
+              <path d="M 624,80 V 176"/>
+              <path d="M 520,208 H 448"/>
+              <path d="M 360,176 V 136 Q 360,128 368,128 H 584 Q 592,128 592,120 V 80"/>
+              <path d="M 192,356 H 272"/>
+              <path d="M 272,384 H 192" class="diagram-dashed"/>
+            </g>
+            <g text-anchor="middle" class="svg-detail">
+              <text x="232" y="38">加上標籤</text>
+              <text x="484" y="38">開 PR</text>
+              <text x="484" y="198">push</text>
+              <text x="476" y="118">把 main 併進 PR</text>
+              <text x="232" y="346">PR 開啟</text>
+              <text x="232" y="406">留言</text>
+            </g>
+            <text x="634" y="134" class="svg-detail">lead 合併</text>
+
+            <g text-anchor="middle">
+              <rect x="16" y="16" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="104" y="42" class="svg-step">lead</text>
+              <text x="104" y="64" class="svg-detail">寫 issue，審查並合併</text>
+
+              <rect x="272" y="16" width="176" height="64" rx="6" class="diagram-focus"/>
+              <text x="360" y="42" class="svg-step svg-accent">factory</text>
+              <text x="360" y="64" class="svg-detail">把 issue 做成 PR</text>
+
+              <rect x="520" y="16" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="608" y="42" class="svg-step">factory 的 PR</text>
+              <text x="608" y="64" class="svg-detail">先 draft，後 ready</text>
+
+              <rect x="272" y="176" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="202" class="svg-step">merging agent</text>
+              <text x="360" y="224" class="svg-detail">更新其餘的 PR</text>
+
+              <rect x="520" y="176" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="608" y="202" class="svg-step svg-mono">main</text>
+              <text x="608" y="224" class="svg-detail">預設分支</text>
+
+              <rect x="16" y="336" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="104" y="362" class="svg-step">開發者的 PR</text>
+              <text x="104" y="384" class="svg-detail">沒有 factory 標籤</text>
+
+              <rect x="272" y="336" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="362" class="svg-step">review agent</text>
+              <text x="360" y="384" class="svg-detail">留下審查報告</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">上半部是一個迴圈：lead 每合併一份 PR，merging agent 就把新的 <code>main</code> 併進其餘已 ready 的 factory PR。下半部是另一條路徑：人自己開的 PR 由 review agent 審查。factory 的 PR 帶有 <code>factory</code> 標籤，review agent 會略過，因為工廠把審查當成自己的一個階段。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看條件、時限與產出，代理會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="三個 workflow 對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">三個共用雲端代理各自的 workflow 檔案、啟動事件、條件、時限與產出</caption>
+            <thead>
+              <tr>
+                <th scope="col">代理</th>
+                <th scope="col">檔案</th>
+                <th scope="col">啟動事件</th>
+                <th scope="col">條件</th>
+                <th scope="col">時限</th>
+                <th scope="col">產出</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">factory</th>
+                <td><code>factory.yml</code><span class="stage-detail">155 行</span></td>
+                <td>issue 加上標籤，或手動執行 workflow</td>
+                <td>標籤是 <code>factory</code>，且加標籤的人是 repo 的擁有者</td>
+                <td>340 分鐘</td>
+                <td>分支、draft PR、<code>docs/changes/</code> 的四份文件、issue 上的檢核清單</td>
+              </tr>
+              <tr>
+                <th scope="row">review agent</th>
+                <td><code>review.yml</code><span class="stage-detail">60 行</span></td>
+                <td>PR 開啟，或從 draft 轉為 ready</td>
+                <td>不是 draft、來自本 repo、沒有 <code>factory</code> 標籤</td>
+                <td>60 分鐘</td>
+                <td>一則 PR 留言。不提交任何檔案</td>
+              </tr>
+              <tr>
+                <th scope="row">merging agent</th>
+                <td><code>merging-agent.yml</code><span class="stage-detail">130 行</span></td>
+                <td>push 到 <code>main</code>，或手動執行 workflow</td>
+                <td>有 <code>factory</code> 標籤、已 ready、落後 <code>main</code> 的 open PR</td>
+                <td>每個分支 120 分鐘</td>
+                <td>合併提交、修正提交、一項狀態與一則 PR 留言</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自 <code>origin/week2day4-end</code> 的三個 workflow。兩個分支上 <code>.github/</code> 的內容相同。</figcaption>
+      </figure>
+      <p>三個 workflow 都在 GitHub 的 <code>ubuntu-latest</code> 機器上安裝 Claude Code，以 <code>claude -p</code> 非互動執行提示詞，權限模式是 <code>acceptEdits</code>，並以 <code>--allowedTools</code> 列出可用的工具。登入靠 repo secret <code>CLAUDE_CODE_OAUTH_TOKEN</code>，執行用的是產生這個 token 的人的訂閱額度。workflow 沒有指定模型，<code>reviewer</code> 與 <code>ui-check</code> 兩個 subagent 的定義指定 <code>model: sonnet</code>。</p>
+    </section>
+
+    <section class="panel" id="factory-run">
+      <h2>工廠的一次執行：從標籤到可合併的 PR</h2>
+      <p>簡報把一次執行分成五步：lead 給 issue 加標籤；一個代理在自己的分支從 Plan 做到 Test；它開出 draft PR；一個新的代理審查，第一個代理修正審查的發現；lead 審查並合併。Issue 上有一份檢核清單，隨著階段完成逐項打勾。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看審查的代理。</p>
+        <div class="diagram-scroll" role="region" aria-label="工廠一次執行的交接泳道圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Swimlane. Three columns of actors, steps read downward, and the two accents are the fresh-session review and the lead's merge. -->
+          <svg viewBox="0 0 720 752" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="run-flow-title" aria-describedby="run-flow-desc">
+            <title id="run-flow-title">一個 issue 從加上標籤到合併的交接</title>
+            <desc id="run-flow-desc">lead 給 issue 加上標籤。建置的代理從 Plan 做到 Test，寫下決定而不提問，接著開出 draft PR，這是第一次 push。審查的代理在新的工作階段審查分支，寫出 review.md。建置的代理修正 Important 的發現，PR 標為 ready，檢核清單的 7 項都打勾。最後 lead 在本機跑完整檢查，審查並合併。</desc>
+            <defs>
+              <marker id="run-flow-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <g stroke="var(--rule)">
+              <path d="M 20,60 H 700 M 20,740 H 700"/>
+              <path d="M 244,24 V 740 M 476,24 V 740"/>
+            </g>
+            <g text-anchor="middle" class="svg-tier">
+              <text x="132" y="43">lead</text>
+              <text x="360" y="43">建置的代理</text>
+              <text x="588" y="43">審查的代理</text>
+            </g>
+            <g class="diagram-edge" marker-end="url(#run-flow-arrow)">
+              <path d="M 220,112 H 352 Q 360,112 360,120 V 176"/>
+              <path d="M 360,240 V 272"/>
+              <path d="M 448,304 H 580 Q 588,304 588,312 V 368"/>
+              <path d="M 500,400 H 368 Q 360,400 360,408 V 464"/>
+              <path d="M 360,528 V 560"/>
+              <path d="M 272,592 H 140 Q 132,592 132,600 V 656"/>
+            </g>
+            <text x="430" y="390" text-anchor="middle" class="svg-detail svg-mono">review.md</text>
+
+            <g text-anchor="middle">
+              <rect x="44" y="80" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="132" y="106" class="svg-step">加上標籤</text>
+              <text x="132" y="128" class="svg-detail">內文就是 intent</text>
+
+              <rect x="272" y="176" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="202" class="svg-step">Plan 到 Test</text>
+              <text x="360" y="224" class="svg-detail">寫下決定，不提問</text>
+
+              <rect x="272" y="272" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="298" class="svg-step">開 draft PR</text>
+              <text x="360" y="320" class="svg-detail">第一次 push</text>
+
+              <rect x="500" y="368" width="176" height="64" rx="6" class="diagram-focus"/>
+              <text x="588" y="394" class="svg-step svg-accent">審查分支</text>
+              <text x="588" y="416" class="svg-detail">新的工作階段</text>
+
+              <rect x="272" y="464" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="490" class="svg-step">修正發現</text>
+              <text x="360" y="512" class="svg-detail">只修 Important</text>
+
+              <rect x="272" y="560" width="176" height="64" rx="6" class="diagram-node"/>
+              <text x="360" y="586" class="svg-step">標為 ready</text>
+              <text x="360" y="608" class="svg-detail">清單 7 項都打勾</text>
+
+              <rect x="44" y="656" width="176" height="64" rx="6" class="diagram-focus"/>
+              <text x="132" y="682" class="svg-step svg-accent">審查並合併</text>
+              <text x="132" y="704" class="svg-detail">本機跑完整檢查</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">兩個強調的節點是工廠裡的兩道審查：一個沒有看過建置過程的代理，以及 lead。中間這條泳道實際上是兩個工作階段，Plan、Design 與 <code>plan.md</code> 一個，Build、Test 與審查修正一個。開 draft PR 與標為 ready 由腳本 <code>factory.mjs</code> 執行，不經過代理。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看工作階段與提交，階段會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="工廠九個階段對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">工廠的九個階段各自使用的提示詞、工作階段、提交訊息與檢核清單項目</caption>
+            <thead>
+              <tr>
+                <th scope="col">階段</th>
+                <th scope="col">提示詞</th>
+                <th scope="col">工作階段</th>
+                <th scope="col">提交訊息或動作</th>
+                <th scope="col">檢核清單</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>plan</code></th>
+                <td><code>1-plan.md</code></td>
+                <td>第一個，新開</td>
+                <td><code>Plan: intent.md agreed</code></td>
+                <td>Plan</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>design</code></th>
+                <td><code>2-design.md</code></td>
+                <td>接續第一個</td>
+                <td><code>Design: the spec</code></td>
+                <td>Design</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>build-plan</code></th>
+                <td><code>3-build-plan.md</code></td>
+                <td>接續第一個</td>
+                <td><code>Build: plan.md</code></td>
+                <td>不打勾</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>build</code></th>
+                <td><code>4-build.md</code></td>
+                <td>第二個，新開</td>
+                <td><code>Build:</code> 加上 issue 的標題</td>
+                <td>Build</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>test</code></th>
+                <td><code>5-test.md</code></td>
+                <td>接續第二個</td>
+                <td><code>Test: checks and ui-check</code></td>
+                <td>Test</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>pull-request</code></th>
+                <td>無，由腳本執行</td>
+                <td>無</td>
+                <td>第一次 push，開出帶 <code>factory</code> 標籤的 draft PR</td>
+                <td>Pull request</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>review</code></th>
+                <td><code>6-review.md</code></td>
+                <td class="focus-cell">第三個，新開</td>
+                <td><code>Deploy: review</code>，並把 <code>review.md</code> 貼成 PR 留言</td>
+                <td>Review</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>review-fix</code></th>
+                <td><code>7-review-fix.md</code></td>
+                <td>接續第二個</td>
+                <td><code>Deploy: review fixes</code>，有改動才提交</td>
+                <td>Review fixes</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>finish</code></th>
+                <td>無，由腳本執行</td>
+                <td>無</td>
+                <td>PR 標為 ready，貼出狀態 <code>factory / npm run check:quick</code></td>
+                <td>7 項全部打勾</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自 <code>factory.mjs</code> 的 <code>ORDER</code>、<code>CHECKLIST</code> 與 <code>STAGES</code>。審查的發現只透過 <code>review.md</code> 這個檔案傳回建置的工作階段。和 Day 3 的本機提示詞相比，<code>3-build-plan.md</code> 少了 <code>docs/IMPROVE.md</code>，工廠沒有 Improve 這一步。</figcaption>
+      </figure>
+      <div class="block" id="stopped-run">
+        <h3>執行中斷時</h3>
+        <p>工廠沒有自動重試。執行中斷（例如用到額度上限）時，issue 上的檢核清單會標出停在哪一項。重新啟動的位置在 Actions 分頁：選 Factory，再選 Run workflow，填入 issue 的編號與要開始的階段。可選的階段就是上表左欄的九個名稱。</p>
+        <p>工作階段的 id 只存在那一次執行的暫存檔裡。重新啟動後，原本要接續前一個工作階段的階段會改開新的。每次執行都把代理的對話紀錄存成名為 <code>factory-logs-&lt;issue 編號&gt;</code> 的 artifact。</p>
+      </div>
+    </section>
+
+    <section class="panel" id="decisions">
+      <h2>沒有人回答時，代理自己決定並寫下來</h2>
+      <p>Day 2 與 Day 3 的 Plan 提示詞要代理對不清楚的地方提問，最多三題，再把你的答案寫回 intent。工廠裡沒有人可以回答。工廠的 Plan 提示詞改成：</p>
+      <div class="code prompt">
+        <div class="code-head"><span>提示詞 · .github/factory/1-plan.md</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>Create docs/changes/{{BRANCH}}/intent.md with the intent below. Then read it with docs/spec.md. You're working in the factory, so nobody can answer questions: where anything is unclear, decide as a careful developer on this team would, and add each decision to the end of the intent under a heading "Decisions", one line each, at most five. Leave the commits to me.
+
+{{INTENT}}</code></pre>
+      </div>
+      <p><code>{{BRANCH}}</code> 與 <code>{{INTENT}}</code> 由 <code>factory.mjs</code> 代換成分支名與 issue 的內文。Design 的提示詞也改了：本機的版本要代理把疑慮列在回覆開頭，工廠的版本要它自行處理每一項疑慮，並記在 intent 的 Decisions 底下。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看兩條路徑的後半段。</p>
+        <div class="diagram-scroll" role="region" aria-label="本機與工廠的 Plan 階段對照，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Flowchart, paired traces. Both traces start by reading the intent, and the first divergence, deciding without asking, is focal. -->
+          <svg viewBox="0 0 720 208" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="decide-title" aria-describedby="decide-desc">
+            <title id="decide-title">本機與工廠在 Plan 階段處理不清楚之處的兩條路徑</title>
+            <desc id="decide-desc">本機的路徑：代理讀 intent，向你提問，最多三題，你在對話裡回答，代理把答案寫回 intent。工廠的路徑：代理讀 issue 內文的 intent，像謹慎的隊友一樣自行決定，把決定記在 Decisions 段落，lead 在審查 PR 的時候才讀到。</desc>
+            <defs>
+              <marker id="decide-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <g class="diagram-edge" marker-end="url(#decide-arrow)">
+              <path d="M 228,52 H 252"/>
+              <path d="M 384,52 H 408"/>
+              <path d="M 540,52 H 564"/>
+              <path d="M 228,156 H 252"/>
+              <path d="M 384,156 H 408"/>
+              <path d="M 540,156 H 564"/>
+            </g>
+            <text x="16" y="58" class="svg-tier">本機</text>
+            <text x="16" y="162" class="svg-tier">工廠</text>
+
+            <g text-anchor="middle">
+              <rect x="96" y="16" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="162" y="46" class="svg-step">讀 intent</text>
+              <text x="162" y="69" class="svg-detail">和 spec 一起讀</text>
+
+              <rect x="252" y="16" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="318" y="46" class="svg-step">向你提問</text>
+              <text x="318" y="69" class="svg-detail">最多 3 題</text>
+
+              <rect x="408" y="16" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="474" y="46" class="svg-step">你回答</text>
+              <text x="474" y="69" class="svg-detail">在對話裡</text>
+
+              <rect x="564" y="16" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="630" y="46" class="svg-step">更新 intent</text>
+              <text x="630" y="69" class="svg-detail">寫入你的答案</text>
+
+              <rect x="96" y="120" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="162" y="150" class="svg-step">讀 intent</text>
+              <text x="162" y="173" class="svg-detail">issue 的內文</text>
+
+              <rect x="252" y="120" width="132" height="72" rx="6" class="diagram-focus"/>
+              <text x="318" y="150" class="svg-step svg-accent">自行決定</text>
+              <text x="318" y="173" class="svg-detail">像謹慎的隊友</text>
+
+              <rect x="408" y="120" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="474" y="150" class="svg-step">記下決定</text>
+              <text x="474" y="173" class="svg-detail">Decisions 段落</text>
+
+              <rect x="564" y="120" width="132" height="72" rx="6" class="diagram-node"/>
+              <text x="630" y="150" class="svg-step">lead 讀</text>
+              <text x="630" y="173" class="svg-detail">審查 PR 的時候</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">兩條路徑從第二步分開。本機的路徑在寫程式之前就得到人的答案。工廠的路徑把人的參與移到最後：決定已經做成並建置完畢，lead 在審查時才第一次看到。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看條數，變更會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="六份 intent 的 Decisions 條數，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">六項變更的 intent 在 Plan 階段與最後各有幾條 Decisions</caption>
+            <thead>
+              <tr>
+                <th scope="col">變更</th>
+                <th scope="col">Plan 階段寫下</th>
+                <th scope="col">最後的條數</th>
+                <th scope="col"><code>intent.md</code> 行數</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><code>books</code></th><td>5 條</td><td>11 條</td><td>55 行</td></tr>
+              <tr><th scope="row"><code>profit-and-loss</code></th><td>5 條</td><td>10 條</td><td>46 行</td></tr>
+              <tr><th scope="row"><code>balance-sheet</code></th><td>5 條</td><td>9 條</td><td>44 行</td></tr>
+              <tr><th scope="row"><code>journal</code></th><td>5 條</td><td>11 條</td><td>45 行</td></tr>
+              <tr><th scope="row"><code>aged-balances</code></th><td>5 條</td><td>10 條</td><td>43 行</td></tr>
+              <tr><th scope="row"><code>quote-to-invoice</code></th><td>5 條</td><td>5 條</td><td>39 行</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自 <code>origin/week2day4-end</code> 各階段的提交。六份 intent 在 Plan 階段都寫到提示詞允許的上限 5 條，多出來的是 Design 階段加的。</figcaption>
+      </figure>
+      <p>books 的 Decisions 裡有兩條可以說明這些決定的性質。一條補上 intent 沒寫的做法：既有紀錄的分錄由 migration 補記，日期用各筆紀錄自己的日期，不記錄是誰做的變更。另一條解讀 intent 的用詞：「選單裡的 Accounting 區塊」指姓名縮寫底下的選單，放成四個連結一組，而不是上方列的第十個連結，因為上方列的九個區塊要在 1280px 排得下。課程指南建議，學員問「為什麼做成這樣」時，先看這個段落。</p>
+    </section>
+
+    <section class="panel" id="guardrails">
+      <h2>工廠的五道限制</h2>
+      <p>代理在沒有人看著的情況下工作數小時。工廠在啟動、執行與合併三個時點各設了限制，每一道擋下的東西不同。</p>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Layer stack, compensating checks. The bands run in execution order and the lead's check before the merge is focal. -->
+        <svg viewBox="0 0 360 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="guard-title" aria-describedby="guard-desc">
+          <title id="guard-title">工廠依執行順序的五道限制</title>
+          <desc id="guard-desc">依執行順序：只有 repo 的擁有者能啟動工廠，別人加的標籤不算。提示詞與腳本取自 main，分支改不了工廠的規則。帳本的檢查檔不可改，改了這次執行就失敗。第二個代理審查，修正完成前 PR 都是 draft。最後 lead 先在本機跑完整檢查，再審查並合併。</desc>
+          <defs>
+            <marker id="guard-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <path d="M 20,12 V 356" class="diagram-edge" marker-end="url(#guard-arrow)"/>
+          <rect x="40" y="8" width="312" height="64" rx="6" class="diagram-node"/>
+          <rect x="40" y="80" width="312" height="64" rx="6" class="diagram-node"/>
+          <rect x="40" y="152" width="312" height="64" rx="6" class="diagram-node"/>
+          <rect x="40" y="224" width="312" height="64" rx="6" class="diagram-node"/>
+          <rect x="40" y="296" width="312" height="64" rx="6" class="diagram-focus"/>
+          <g class="svg-mono">
+            <text x="52" y="36" class="svg-detail">01</text>
+            <text x="52" y="108" class="svg-detail">02</text>
+            <text x="52" y="180" class="svg-detail">03</text>
+            <text x="52" y="252" class="svg-detail">04</text>
+            <text x="52" y="324" class="svg-detail svg-accent">05</text>
+          </g>
+
+          <text x="88" y="36" class="svg-step">只有擁有者能啟動</text>
+          <text x="88" y="60" class="svg-detail">別人加的標籤不算</text>
+
+          <text x="88" y="108" class="svg-step">提示詞取自 <tspan class="svg-mono">main</tspan></text>
+          <text x="88" y="132" class="svg-detail">分支改不了工廠的規則</text>
+
+          <text x="88" y="180" class="svg-step">帳本的檢查檔不可改</text>
+          <text x="88" y="204" class="svg-detail">改了，這次執行就失敗</text>
+
+          <text x="88" y="252" class="svg-step">第二個代理審查</text>
+          <text x="88" y="276" class="svg-detail">修正完成前都是 draft</text>
+
+          <text x="88" y="324" class="svg-step svg-accent">lead 審查並合併</text>
+          <text x="88" y="348" class="svg-detail">先在本機跑完整檢查</text>
+        </svg>
+        <figcaption class="fine">由上到下是一次執行會遇到的順序。前四道由 workflow 與腳本執行，第五道由人執行。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看依據與擋下的情況，編號會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="五道限制的依據，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table wide-second">
+            <caption class="sr-only">五道限制各自的依據與擋下的情況</caption>
+            <thead>
+              <tr>
+                <th scope="col">編號</th>
+                <th scope="col">依據</th>
+                <th scope="col">擋下的情況</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">01</th>
+                <td><code>factory.yml</code> 第 46–49 行：加標籤的帳號必須等於 <code>github.repository_owner</code></td>
+                <td>其他人開 issue 並加上標籤，讓自己寫的內文成為代理的指示</td>
+              </tr>
+              <tr>
+                <th scope="row">02</th>
+                <td><code>factory.yml</code> 第 78–83 行：以 <code>git archive</code> 從預設分支取出 <code>.github/factory</code>。三個 workflow 都這樣做</td>
+                <td>一項變更改寫自己要用的提示詞或腳本。要改提示詞，得改在 <code>main</code></td>
+              </tr>
+              <tr>
+                <th scope="row">03</th>
+                <td><code>factory.yml</code> 的 <code>PROTECTED</code> 與 <code>factory.mjs</code> 的 <code>guardProtected()</code>：<code>main</code> 有這個檔案之後，任何階段改到它就以錯誤結束</td>
+                <td>之後的變更為了讓測試通過而修改 <code>backend/tests/test_books_checks.py</code></td>
+              </tr>
+              <tr>
+                <th scope="row">04</th>
+                <td><code>factory.mjs</code>：<code>review</code> 階段新開工作階段，PR 以 <code>--draft</code> 開出，<code>finish</code> 才執行 <code>gh pr ready</code></td>
+                <td>由建置的工作階段審查自己的成果，或 PR 在審查之前就被當成可合併</td>
+              </tr>
+              <tr>
+                <th scope="row">05</th>
+                <td>講義的 Review and merge：lead 讀變更與審查報告，在自己的電腦執行 <code>npm run check</code></td>
+                <td>工廠沒有執行的端對端與速度測試所能發現的問題</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">行號取自 <code>origin/week2day4-end</code>。第 03 道對 books 自己的分支不生效，因為那時 <code>main</code> 還沒有這個檔案，books 是唯一可以寫它的變更。</figcaption>
+      </figure>
+      <p class="fine">第 03 道接續 <a href="week2day3.html#testing">Day 3「代理會改測試」</a>提到的做法：測試核准後就鎖定。journal 的建置紀錄記下它的一個影響：<code>journal_entries.description</code> 必須保留資料庫層的預設值，因為檢查檔寫入的分錄沒有帶這個欄位，而檢查檔不能改。</p>
+    </section>
+
+    <section class="panel" id="books">
+      <h2>帳本先做，四份報表都讀帳本</h2>
+      <p>Accountable 原本記錄 invoice、payment 與 bill，但沒有帳本。books 這項變更在背景記複式簿記：每一個讓錢移動的事件記一筆分錄（journal entry），每筆分錄的借方合計等於貸方合計。四份報表的每個數字都從帳本取得，不從 invoice 與 bill 重新計算。</p>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Tree. One root and four leaves, connectors are elbows, and the root every report reads is focal. -->
+        <svg viewBox="0 0 360 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="books-tree-title" aria-describedby="books-tree-desc">
+          <title id="books-tree-title">四份報表都讀 books 的帳本</title>
+          <desc id="books-tree-desc">books 是根，每筆金流記一筆分錄。底下四份報表都讀它：Profit and loss 是損益表，回答是否獲利。Balance sheet 是資產負債表，列出擁有與積欠的金額。Journal 是日記帳，列出每個數字的來源。Aged balances 是帳齡分析，列出誰欠款、欠了多久。</desc>
+          <g class="diagram-edge">
+            <path d="M 20,72 V 328 Q 20,336 28,336 H 32"/>
+            <path d="M 20,120 H 32 M 20,192 H 32 M 20,264 H 32"/>
+          </g>
+          <rect x="8" y="8" width="344" height="64" rx="6" class="diagram-focus"/>
+          <text x="20" y="36" class="svg-step svg-mono svg-accent">books</text>
+          <text x="340" y="36" text-anchor="end" class="svg-detail">先做，單獨合併</text>
+          <text x="20" y="60" class="svg-detail">每筆金流記一筆分錄</text>
+
+          <rect x="32" y="88" width="320" height="64" rx="6" class="diagram-node"/>
+          <text x="44" y="116" class="svg-step">Profit and loss</text>
+          <text x="44" y="140" class="svg-detail">損益表：是否獲利</text>
+
+          <rect x="32" y="160" width="320" height="64" rx="6" class="diagram-node"/>
+          <text x="44" y="188" class="svg-step">Balance sheet</text>
+          <text x="44" y="212" class="svg-detail">資產負債表：擁有與積欠</text>
+
+          <rect x="32" y="232" width="320" height="64" rx="6" class="diagram-node"/>
+          <text x="44" y="260" class="svg-step">Journal</text>
+          <text x="44" y="284" class="svg-detail">日記帳：每個數字的來源</text>
+
+          <rect x="32" y="304" width="320" height="64" rx="6" class="diagram-node"/>
+          <text x="44" y="332" class="svg-step">Aged balances</text>
+          <text x="44" y="356" class="svg-detail">帳齡分析：誰欠款、多久</text>
+        </svg>
+        <figcaption class="fine">四份報表互不相依，可以同時建置。它們共同依賴的部分放在 books 的 intent 裡一次做完：Accounting 選單的四個頁面位置，以及後端查詢餘額與分錄的介面。quote to invoice 不讀帳本，沒有畫在樹上。</figcaption>
+      </figure>
+      <div class="block" id="books-entry">
+        <h3>一張 $1,100 的 invoice</h3>
+        <p>簡報第 9 頁的例子：issue 一張合計 $1,100 的 invoice，其中 $1,000 是銷售、$100 是稅。</p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看貸方，科目會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="一張 invoice 的分錄，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">issue 一張 1,100 美元的 invoice 產生的分錄</caption>
+              <thead>
+                <tr>
+                  <th scope="col">科目</th>
+                  <th scope="col">借方</th>
+                  <th scope="col">貸方</th>
+                  <th scope="col">意思</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Receivable<span class="stage-detail">應收帳款</span></th><td>$1,100</td><td></td><td>客戶欠我們的金額</td></tr>
+                <tr><th scope="row">Revenue<span class="stage-detail">營收</span></th><td></td><td>$1,000</td><td>這筆銷售</td></tr>
+                <tr><th scope="row">Tax payable<span class="stage-detail">應付稅額</span></th><td></td><td>$100</td><td>我們要繳的稅</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">借方合計 $1,100，貸方合計 $1,100。</figcaption>
+        </figure>
+      </div>
+      <div class="block" id="books-events">
+        <h3>哪些事件記哪些科目</h3>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看貸方與日期，事件會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="各事件的分錄，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">books 的 intent 規定各事件記在借方與貸方的科目，以及分錄的日期</caption>
+              <thead>
+                <tr>
+                  <th scope="col">事件</th>
+                  <th scope="col">借方</th>
+                  <th scope="col">貸方</th>
+                  <th scope="col">分錄日期</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">issue 一張 invoice</th><td>Receivable（合計）</td><td>Revenue（小計）、Tax payable（稅額）</td><td>issue 的日期</td></tr>
+                <tr><th scope="row">記錄一筆付款</th><td>Cash</td><td>Receivable</td><td>付款日期</td></tr>
+                <tr><th scope="row">新增一張 bill</th><td>該類別的費用科目（含稅合計）</td><td>Payable</td><td>bill 的日期</td></tr>
+                <tr><th scope="row">bill 標為已付</th><td>Payable</td><td>Cash</td><td>付款日期</td></tr>
+                <tr><th scope="row">Settings 的期初現金</th><td>Cash</td><td>Owner's equity</td><td>期初的日期</td></tr>
+                <tr><th scope="row">作廢、刪除、修改、取消</th><td colspan="2">一筆反向分錄沖銷原分錄。修改 bill 或期初現金時，再記一筆新的分錄</td><td>和被沖銷的分錄相同</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">取自講義的 books intent。科目表固定為 12 個：Cash、Receivable、Payable、Tax payable、Owner's equity、Revenue，以及六個費用科目 Software、Contractors、Travel、Office、Marketing、Other。分錄不修改也不刪除，所以每個月的數字始終對得上紀錄。分錄和造成它的變更在同一個資料庫交易裡寫入。</figcaption>
+        </figure>
+      </div>
+      <div class="block" id="books-checks">
+        <h3>四項檢查與四份報表</h3>
+        <p>books 的 intent 要求四項檢查放在獨立的測試檔 <code>backend/tests/test_books_checks.py</code>，之後的變更不得修改：每筆分錄借貸相等；整本帳借貸相等；Receivable 等於已 issue 的 invoice 尚未收到的金額；Payable 等於未付 bill 的合計。這個檔案有 221 行，開頭的說明寫著 <code>Written once: no later change may edit this file.</code></p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看畫面內容，報表會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="四份報表對照表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">四份報表各自回答的問題與畫面內容</caption>
+              <thead>
+                <tr>
+                  <th scope="col">報表</th>
+                  <th scope="col">回答的問題</th>
+                  <th scope="col">畫面</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Profit and loss</th><td>是否獲利，錢花在哪裡</td><td>最近 12 個月的圖表：每月營收、依類別堆疊的費用、獲利的折線。下方是所選月、季或年的損益表</td></tr>
+                <tr><th scope="row">Balance sheet</th><td>某一天擁有什麼、積欠什麼</td><td>左右兩欄與兩條等高的堆疊長條。滑桿涵蓋最近 12 個月，移動時兩邊的合計維持相等</td></tr>
+                <tr><th scope="row">Journal</th><td>每個數字是哪些分錄加總的</td><td>每張 invoice、payment、bill 顯示它產生的分錄。Journal 頁列出全部分錄，每個科目有自己的 ledger</td></tr>
+                <tr><th scope="row">Aged balances</th><td>誰欠款，逾期多久</td><td>客戶欠我們、我們欠供應商兩個檢視，分成未到期、1–30、31–60、61–90 與超過 90 天</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">取自講義的四份 intent 與簡報第 9 頁。第五個 issue 是 quote to invoice：accepted 的 quote 多一個 Create invoice 按鈕，以 quote 的明細建立一張 draft invoice。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel" id="merge">
+      <h2>一次合併一項，merging agent 更新其餘的 PR</h2>
+      <p>五個分支都從 books 合併後的 <code>main</code> 開出。Lead 每合併一項，其餘分支就落後 <code>main</code>。Day 2 與 Day 3 由開發者自己執行 <code>git merge main</code> 並請代理解衝突，今天這件事交給 merging agent。講義的要求是：等它做完，再合併下一項。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看 merging agent 與其餘的 PR。</p>
+        <div class="diagram-scroll" role="region" aria-label="一次合併之後 merging agent 更新其餘 PR 的時序圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Sequence. Four lifelines, one loop fragment, time flows down, and the merge of main into each pull request is the single accent. -->
+          <svg viewBox="0 0 720 488" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="merge-seq-title" aria-describedby="merge-seq-desc">
+            <title id="merge-seq-title">lead 合併一份 PR 之後，merging agent 更新其餘的 PR</title>
+            <desc id="merge-seq-desc">lead 把一份 PR 合併進 main。合併產生的 push 事件啟動 merging agent。它對每一份已 ready 的 factory PR 重複同樣的工作：把 main 併進那個分支，解衝突並跑檢查，再 push 並貼出狀態。PR 顯示檢查通過後，lead 才合併下一份 PR。</desc>
+            <defs>
+              <marker id="merge-seq-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+              <marker id="merge-seq-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+              </marker>
+              <marker id="merge-seq-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
+              </marker>
+            </defs>
+            <g class="seq-lifeline">
+              <path d="M 104,68 V 472 M 288,68 V 472 M 464,68 V 472 M 632,68 V 472"/>
+            </g>
+            <rect x="388" y="176" width="316" height="196" rx="4" class="seq-frame"/>
+            <rect x="388" y="176" width="56" height="24" rx="2" class="diagram-store"/>
+            <rect x="460" y="152" width="8" height="220" class="seq-activation"/>
+            <g class="diagram-edge" marker-end="url(#merge-seq-arrow)">
+              <path d="M 104,108 H 288"/>
+              <path d="M 468,324 H 632"/>
+              <path d="M 632,412 H 104" class="diagram-dashed"/>
+              <path d="M 104,456 H 288"/>
+            </g>
+            <path d="M 288,152 H 460" class="diagram-edge diagram-dashed" marker-end="url(#merge-seq-open)"/>
+            <path d="M 468,232 H 632" class="diagram-edge diagram-return" marker-end="url(#merge-seq-accent)"/>
+
+            <text x="416" y="194" text-anchor="middle" class="svg-detail svg-mono">LOOP</text>
+            <text x="480" y="194" class="svg-detail">每一份 PR</text>
+
+            <g text-anchor="middle">
+              <rect x="32" y="12" width="144" height="56" rx="6" class="diagram-node"/>
+              <text x="104" y="36" class="svg-step">lead</text>
+              <text x="104" y="58" class="svg-detail">人</text>
+              <rect x="216" y="12" width="144" height="56" rx="6" class="diagram-node"/>
+              <text x="288" y="36" class="svg-step svg-mono">main</text>
+              <text x="288" y="58" class="svg-detail">GitHub 上</text>
+              <rect x="384" y="12" width="160" height="56" rx="6" class="diagram-node"/>
+              <text x="464" y="36" class="svg-step">merging agent</text>
+              <text x="464" y="58" class="svg-detail">雲端代理</text>
+              <rect x="560" y="12" width="144" height="56" rx="6" class="diagram-node"/>
+              <text x="632" y="36" class="svg-step">其餘的 PR</text>
+              <text x="632" y="58" class="svg-detail">已 ready</text>
+
+              <text x="196" y="100" class="svg-detail">合併一份 PR</text>
+              <text x="374" y="144" class="svg-detail">push 事件</text>
+              <text x="550" y="224" class="svg-detail svg-accent svg-strong">把 main 併進來</text>
+              <rect x="396" y="252" width="136" height="28" rx="4" class="diagram-node"/>
+              <text x="464" y="271" class="svg-detail">解衝突，跑檢查</text>
+              <text x="550" y="316" class="svg-detail">push，貼出狀態</text>
+              <text x="196" y="404" class="svg-detail">PR 顯示通過</text>
+              <text x="196" y="448" class="svg-detail">合併下一份 PR</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">時間由上往下。實線是動作，虛線加空心箭頭是事件，虛線加實心箭頭是回報。LOOP 框住的部分對每一份已 ready 的 factory PR 各執行一次，各在自己的雲端機器上。分支與合併提交的拓撲見 <a href="week2day3.html#merge">Day 3 的 Git graph</a>，今天的差別是執行 <code>git merge</code> 的不是開發者。</figcaption>
+      </figure>
+      <p>merging agent 只挑有 <code>factory</code> 標籤、已 ready 的 open PR，還是 draft 的代表仍在建置。它先確認分支是否落後 <code>main</code>，落後才執行 <code>merge.md</code>：<code>git merge origin/main</code>，Git 停在衝突時讀兩項變更的 intent，讓兩邊都繼續運作，再執行 <code>npm run check:quick</code> 並修到通過。它用的是合併，不是 rebase。同一個分支若有新的一次執行，舊的會被取消。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看時間，分支會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="各分支把 main 併進來的提交，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">四個報表分支各有幾筆把 main 帶進分支的提交、提交的時間，以及併入 main 的時間</caption>
+            <thead>
+              <tr>
+                <th scope="col">分支</th>
+                <th scope="col">把 <code>main</code> 帶進分支的提交</th>
+                <th scope="col">提交時間</th>
+                <th scope="col">併入 <code>main</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><code>profit-and-loss</code></th><td>1 筆合併提交</td><td>07:15</td><td>07:39</td></tr>
+              <tr><th scope="row"><code>aged-balances</code></th><td>2 筆合併提交</td><td>07:23、08:00</td><td>08:11</td></tr>
+              <tr><th scope="row"><code>balance-sheet</code></th><td>3 筆合併提交</td><td>07:35、08:00、08:45</td><td>08:57</td></tr>
+              <tr><th scope="row"><code>journal</code></th><td>1 筆 <code>Fix: after merging main</code>（只有一個父提交）與 1 筆合併提交</td><td>08:50、10:00</td><td>10:29</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">時間是 2026-11-06 的 UTC。越晚併入的分支，被更新的次數越多。quote-to-invoice 在 06:21 併入時，四份報表的 PR 都還是 draft。最早的三筆合併提交出現在 07:15 到 07:35，各在該分支的最後一筆階段提交之後。Git 紀錄看不出這三次是由哪一個事件啟動的。</figcaption>
+      </figure>
+      <p>Git 合併得乾淨的程式仍可能壞掉，這一點和 <a href="week2day2.html#merge">Day 2</a>、<a href="week2day3.html#merge">Day 3</a> 相同。今天的例子在 journal：它的 migration 原本是 <code>0013_journal_wording.py</code>，但 quote to invoice 已經先併入 <code>0013_invoice_quote.py</code>。<code>Fix: after merging main</code> 這筆提交把 journal 的檔案改名為 <code>0014_journal_wording.py</code>。</p>
+    </section>
+
+    <section class="panel" id="results">
+      <h2>工廠檢查什麼，lead 檢查什麼</h2>
+      <p>工廠只執行 <code>npm run check:quick</code>。每個代理的系統提示都加了一段：GitHub 的機器比開發者的電腦慢得多，要執行檢查時用 <code>check:quick</code>，不用 <code>npm run check</code>，端對端與速度測試由 lead 在自己的電腦執行。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可比較兩種檢查，項目會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="check:quick 與 npm run check 對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">工廠執行的 check:quick 與 lead 執行的 npm run check 各自涵蓋的項目</caption>
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col">工廠<span class="stage-detail">npm run check:quick</span></th>
+                <th scope="col">lead 的電腦<span class="stage-detail">npm run check</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">格式、lint、機密掃描</th><td>執行</td><td>執行</td></tr>
+              <tr><th scope="row">單元測試</th><td>執行</td><td>執行</td></tr>
+              <tr><th scope="row">端對端測試</th><td class="focus-cell">不執行</td><td>執行</td></tr>
+              <tr><th scope="row">速度測試</th><td class="focus-cell">不執行</td><td>執行</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自 <code>origin/week2day4-end</code> 的 <code>scripts/check.mjs</code> 開頭的說明。工廠寫了端對端測試，但沒有執行過它們。</figcaption>
+      </figure>
+      <p>工廠的 push 不會啟動 CI。GitHub 文件記載，用 workflow 自己的 <code>GITHUB_TOKEN</code> 觸發的事件不會建立新的 workflow 執行，例外是 <code>workflow_dispatch</code> 與 <code>repository_dispatch</code>。因此工廠在 PR 上自己貼一項狀態 <code>factory / npm run check:quick</code>。<code>finish</code> 這一步貼狀態時沒有再執行檢查，它依據的是最後一個階段的提示詞要求代理執行過。從自己的電腦 push 時，CI 照常執行。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看審查與 lead 的修正，變更會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="六項變更的審查結果，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">六項變更各自的 Important 與 Nits 數量、是否有審查修正提交，以及 lead 修正的測試數</caption>
+            <thead>
+              <tr>
+                <th scope="col">變更</th>
+                <th scope="col">Important</th>
+                <th scope="col">Nits</th>
+                <th scope="col">審查修正提交</th>
+                <th scope="col">lead 修正的測試</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><code>books</code></th><td>1</td><td>3</td><td>有，改 migration 與它的測試</td><td>0</td></tr>
+              <tr><th scope="row"><code>profit-and-loss</code></th><td>0</td><td>4</td><td>無</td><td>3</td></tr>
+              <tr><th scope="row"><code>balance-sheet</code></th><td>1</td><td>4</td><td>有，在 <code>docs/STATUS.md</code> 加一行</td><td>2</td></tr>
+              <tr><th scope="row"><code>journal</code></th><td>0</td><td>5</td><td>無</td><td>1</td></tr>
+              <tr><th scope="row"><code>aged-balances</code></th><td>1</td><td>4</td><td>有，改 5 個檔案</td><td>2</td></tr>
+              <tr><th scope="row"><code>quote-to-invoice</code></th><td>0</td><td>4</td><td>無</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">Important 與 Nits 取自各變更的 <code>review.md</code>，lead 修正的測試數取自簡報第 10 頁的備註。</figcaption>
+      </figure>
+      <p>三項 Important 是：books 的 migration 為 $0.00 的期初餘額寫入一筆空的分錄，已修正；aged balances 的長條提示無法用鍵盤開啟，已修正；balance sheet 的審查懷疑新的範例資料會讓現金流低於零，工廠查證後確認它維持在零以上。Lead 在自己的電腦執行 <code>npm run check</code>，有 8 個工廠寫的端對端測試失敗，簡報備註記載全部是測試本身寫錯。Lead 修正後才合併，另有一筆直接提交在 <code>main</code> 的修正調整 balance sheet 圖表的金額軸寬度。簡報備註記載 <code>week2day4-end</code> 上 <code>npm run check</code> 的 7,686 項測試全部通過。</p>
+      <p class="fine">審查報告自己列出了沒讀的部分。profit-and-loss 的 <code>review.md</code> 寫明它沒有讀測試、沒有執行任何東西，並建議在採取行動前對未讀的檔案再審查一次。</p>
+    </section>
+
+    <section class="panel" id="how-far">
+      <h2>人工審查的界線與五個採用層級</h2>
+      <p>簡報最後問的是工廠該走多遠。各團隊把「一定要有人審查」的界線畫在不同位置。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看例子與數字，做法會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="人工審查的界線對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">三種人工審查的界線、簡報舉的例子，以及 Accountable 的工廠所在的位置</caption>
+            <thead>
+              <tr>
+                <th scope="col">界線</th>
+                <th scope="col">簡報舉的例子</th>
+                <th scope="col">簡報引用的說法</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">每項變更都有人審查</th><td>Stripe</td><td>每週超過 1,000 份由代理產出的 pull request，每一份都有人審查</td></tr>
+              <tr><th scope="row">代理核准低風險的變更</th><td>Assembled</td><td>兩個獨立的 AI 審查之後，代理依書面政策核准。全團隊採用後三週，自動核准占合併的 43%</td></tr>
+              <tr><th scope="row">沒有人工審查</th><td>Spawn，一家遊戲新創</td><td>沒有 pull request，變更直接上線。出自創辦人自己的敘述，未經查核</td></tr>
+              <tr><th scope="row">Accountable 的工廠</th><td class="focus-cell">第一列</td><td>新的代理先審查，lead 再審查並合併每一項變更</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">取自簡報第 11 頁與備註。Assembled 的書面政策包含變更大小的上限、不得改到驗證、帳務與權限，以及要有測試證據。備註另列 StrongDM 的軟體工廠，它的原則是程式不由人撰寫、也不由人審查。</figcaption>
+      </figure>
+      <div class="block" id="levels">
+        <h3>五個採用層級</h3>
+        <p>簡報回到 Week 1 Day 1 的五個層級。課程指南的說法是：這一週把團隊帶到第 3 層，今天接觸到第 4 與第 5 層。</p>
+        <figure class="diagram diagram-wide">
+          <p class="diagram-hint">向右捲動查看長條的右端。</p>
+          <div class="diagram-scroll" role="region" aria-label="五個採用層級在大型公司的估計比例，可橫向捲動" tabindex="0">
+            <!-- Diagram Design: Bar, horizontal. One series from a zero baseline, direct value labels, and the level this week reached is the single focal bar. -->
+            <svg viewBox="0 0 720 304" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="levels-title" aria-describedby="levels-desc">
+              <title id="levels-title">大型公司的團隊在五個採用層級的估計比例</title>
+              <desc id="levels-desc">第 1 層自動完成 25%。第 2 層開發者各自的工具 60%。第 3 層納入團隊的流程 10%，本週的流程到這一層。第 4 層受監督的隊友 3%。第 5 層完全自主的團隊不到 1%。</desc>
+              <g class="chart-grid">
+                <path d="M 344,20 V 264 M 464,20 V 264 M 584,20 V 264"/>
+              </g>
+              <rect x="224" y="38" width="150" height="20" rx="4" class="gantt-bar"><title>第 1 層：25%</title></rect>
+              <rect x="224" y="86" width="360" height="20" rx="4" class="gantt-bar"><title>第 2 層：60%</title></rect>
+              <rect x="224" y="134" width="60" height="20" rx="4" class="gantt-focus"><title>第 3 層：10%</title></rect>
+              <rect x="224" y="182" width="18" height="20" rx="4" class="gantt-bar"><title>第 4 層：3%</title></rect>
+              <rect x="224" y="230" width="4" height="20" rx="2" class="gantt-bar"><title>第 5 層：不到 1%</title></rect>
+              <path d="M 224,20 V 264" class="diagram-axis"/>
+
+              <text x="16" y="54" class="svg-label">1 自動完成</text>
+              <text x="16" y="102" class="svg-label">2 開發者各自的工具</text>
+              <text x="16" y="150" class="svg-label svg-strong">3 納入團隊的流程</text>
+              <text x="16" y="198" class="svg-label">4 受監督的隊友</text>
+              <text x="16" y="246" class="svg-label">5 完全自主的團隊</text>
+
+              <text x="382" y="54" class="svg-detail">25%</text>
+              <text x="592" y="102" class="svg-detail">60%</text>
+              <text x="292" y="150" class="svg-detail svg-strong">10% · 本週的流程到這一層</text>
+              <text x="250" y="198" class="svg-detail">3%</text>
+              <text x="236" y="246" class="svg-detail">不到 1%</text>
+
+              <g text-anchor="middle" class="svg-detail">
+                <text x="224" y="288">0</text>
+                <text x="344" y="288">20%</text>
+                <text x="464" y="288">40%</text>
+                <text x="584" y="288">60%</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="fine">取自簡報第 12 頁。比例是對一家摩根大通規模的公司在 2026 年 10 月的估計，由公開資料推估，不是調查結果。長條從 0 起算。</figcaption>
+        </figure>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可比較兩組比例，層級會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="五個採用層級的兩組比例，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table">
+              <caption class="sr-only">五個採用層級在大型公司的估計比例，以及在徵才啟事中的比例</caption>
+              <thead>
+                <tr>
+                  <th scope="col">層級</th>
+                  <th scope="col">大型公司的團隊<span class="stage-detail">估計，簡報第 12 頁</span></th>
+                  <th scope="col">徵才啟事<span class="stage-detail">8,708 則，簡報第 13 頁</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">1<span class="stage-detail">Autocomplete</span></th><td>25%</td><td>沒有列出</td></tr>
+                <tr><th scope="row">2<span class="stage-detail">Agents as each developer's private tool</span></th><td>60%</td><td>71%，6,194 則</td></tr>
+                <tr><th scope="row">3<span class="stage-detail">Agent use built into the team's process</span></th><td class="focus-cell">10%</td><td>28%，2,470 則</td></tr>
+                <tr><th scope="row">4<span class="stage-detail">Agents as supervised teammates</span></th><td>3%</td><td>0.5%，43 則</td></tr>
+                <tr><th scope="row">5<span class="stage-detail">Fully autonomous teams</span></th><td>不到 1%</td><td>1 則</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">兩欄的母體不同，不能直接相比。徵才啟事的母體是 2026-10-26 開放中的 49,802 則軟體職缺，其中 8,708 則（17.5%）提到以 AI 輔助開發。每則只算一次，歸在它描述的最高層級。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel" id="progress">
+      <h2>練習進度</h2>
+      <p class="callout">這六步是跟著 Ed 的 checkpoint 看結果的路線，講義建議採用。切換分支前先提交自己的工作。<code>.env</code> 與 <code>data/</code> 的本機資料庫不在 Git 裡，切換分支時不會變動。</p>
+      <div class="progress-status" aria-live="polite">
+        <p class="progress-total" id="progress-total">完成 0／6 步</p>
+        <progress id="progress-meter" value="0" max="6" aria-label="練習進度"></progress>
+        <p id="next-step-line">下一步是<a href="#step-1">讀 books 的 intent 與 Decisions</a>。</p>
+      </div>
+      <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
+      <ol class="overview">
+        <li><span class="num" aria-hidden="true">01</span><a href="#step-1">讀 books 的 intent 與 Decisions</a><span class="pill" data-step-status="1" data-state="next">下一步</span></li>
+        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">讀工廠的檔案</a><span class="pill" data-step-status="2" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">03</span><a href="#step-3">啟動 week2day4-end</a><span class="pill" data-step-status="3" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在瀏覽器看四份報表</a><span class="pill" data-step-status="4" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">讀交接文件</a><span class="pill" data-step-status="5" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">06</span><a href="#step-6">回到自己的 main</a><span class="pill" data-step-status="6" data-state="pending">待完成</span></li>
+      </ol>
+
+      <div class="block" id="second-clone">
+        <h3>另一個做法：第二個 clone</h3>
+        <p>低成本路線今天只看課程影片，自己的建置維持原狀。該講義另外提供一個想看 Ed 版本時的做法，並註明不建議：把 Ed 的 repo clone 到 <code>accountable</code> 旁邊的資料夾，自己的建置與資料庫維持原狀，也不需要第 6 步。啟動前先停掉自己的 App，因為兩邊使用相同的埠。Day 2 或 Day 3 已經建立 <code>accountable-ed</code> 的話，在那個資料夾從第四行開始。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 從 accountable 開始</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>cd ..
+git clone https://github.com/ed-donner/accountable accountable-ed
+cd accountable-ed
+git checkout week2day4-end
+npm install
+uv sync
+npm run seed
+npm run dev</code></pre>
+        </div>
+        <p class="fine">採用這個做法時，第 1、2、5 步的指令改在 <code>accountable-ed</code> 執行。 <a href="../course/cheap_llm_instructions/week2day4.md">低成本路線的 Day 4 講義</a></p>
+      </div>
+    </section>
+
+    <section class="panel" id="step-1">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">1</span>
+        <h2>讀 books 的 intent 與 Decisions</h2>
+        <span class="pill" data-step-status="1" data-state="next">下一步</span>
+      </header>
+      <p>先確認工作區是乾淨的，再切到第一個 checkpoint。這個分支停在 books 已合併、其餘五項還沒開始的時點，並帶有工廠的檔案。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git status
+git checkout week2day4-books</code></pre>
+      </div>
+      <p>讀 <code>docs/changes/books/intent.md</code>（55 行）。前 41 行是 lead 寫在 issue 裡的 intent，第 43 行起的 <code>## Decisions</code> 是工廠的代理加上的 11 條決定。對照<a href="#decisions">代理自己決定並寫下來</a>一節提到的兩條，找出它們。接著讀同一個資料夾的 <code>plan.md</code>（238 行）。資料夾裡另有 <code>ui-check.md</code> 與 <code>review.md</code>，各 31 行。</p>
+      <p class="fine">本 repo 的補充：這裡有 <code>origin</code> 與 <code>fork</code> 兩個 remote，checkpoint 分支只在 <code>origin</code>。<code>git checkout week2day4-books</code> 會建立追蹤 <code>origin</code> 的本機分支。</p>
+      <label class="checklist"><input type="checkbox" id="done-1"><span>我讀過 books 的 intent，在 <code>Decisions</code> 段落找到 11 條決定。</span></label>
+    </section>
+
+    <section class="panel" id="step-2">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">2</span>
+        <h2>讀工廠的檔案</h2>
+        <span class="pill" data-step-status="2" data-state="pending">待完成</span>
+      </header>
+      <p>工廠的檔案都在 <code>.github/</code> 底下。先列出兩個資料夾。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable / week2day4-books</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>ls .github/workflows .github/factory</code></pre>
+      </div>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Tree. Two folders with their files as leaves, and the script that runs the stages is focal. -->
+        <svg viewBox="0 0 360 448" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="files-title" aria-describedby="files-desc">
+          <title id="files-title">工廠的檔案與行數</title>
+          <desc id="files-desc">.github/workflows 底下有三個工廠的檔案：factory.yml 155 行、merging-agent.yml 130 行、review.yml 60 行。.github/factory 底下有十個檔案：factory.mjs 354 行，執行各個階段；七份階段提示詞；merge.md 給 merging agent 用；review-pr.md 給 review agent 用。</desc>
+          <g class="diagram-edge">
+            <path d="M 20,48 V 164 Q 20,172 28,172 H 32"/>
+            <path d="M 20,76 H 32 M 20,124 H 32"/>
+            <path d="M 20,248 V 412 Q 20,420 28,420 H 32"/>
+            <path d="M 20,276 H 32 M 20,324 H 32 M 20,372 H 32"/>
+          </g>
+          <rect x="8" y="8" width="344" height="40" rx="6" class="diagram-store"/>
+          <text x="20" y="35" class="svg-label svg-mono svg-strong">.github/workflows/</text>
+          <text x="340" y="35" text-anchor="end" class="svg-detail">工廠用 3 個</text>
+
+          <rect x="32" y="56" width="320" height="40" rx="6" class="diagram-node"/>
+          <text x="44" y="82" class="svg-label svg-mono">factory.yml</text>
+          <text x="340" y="82" text-anchor="end" class="svg-detail">155 行</text>
+
+          <rect x="32" y="104" width="320" height="40" rx="6" class="diagram-node"/>
+          <text x="44" y="130" class="svg-label svg-mono">merging-agent.yml</text>
+          <text x="340" y="130" text-anchor="end" class="svg-detail">130 行</text>
+
+          <rect x="32" y="152" width="320" height="40" rx="6" class="diagram-node"/>
+          <text x="44" y="178" class="svg-label svg-mono">review.yml</text>
+          <text x="340" y="178" text-anchor="end" class="svg-detail">60 行</text>
+
+          <rect x="8" y="208" width="344" height="40" rx="6" class="diagram-store"/>
+          <text x="20" y="235" class="svg-label svg-mono svg-strong">.github/factory/</text>
+          <text x="340" y="235" text-anchor="end" class="svg-detail">10 個檔案</text>
+
+          <rect x="32" y="256" width="320" height="40" rx="6" class="diagram-focus"/>
+          <text x="44" y="282" class="svg-label svg-mono svg-accent">factory.mjs</text>
+          <text x="340" y="282" text-anchor="end" class="svg-detail">354 行</text>
+
+          <rect x="32" y="304" width="320" height="40" rx="6" class="diagram-node"/>
+          <text x="44" y="330" class="svg-label">階段提示詞 1 到 7</text>
+          <text x="340" y="330" text-anchor="end" class="svg-detail">7 份</text>
+
+          <rect x="32" y="352" width="320" height="40" rx="6" class="diagram-node"/>
+          <text x="44" y="378" class="svg-label svg-mono">merge.md</text>
+          <text x="340" y="378" text-anchor="end" class="svg-detail">合併用</text>
+
+          <rect x="32" y="400" width="320" height="40" rx="6" class="diagram-node"/>
+          <text x="44" y="426" class="svg-label svg-mono">review-pr.md</text>
+          <text x="340" y="426" text-anchor="end" class="svg-detail">審查 PR 用</text>
+        </svg>
+        <figcaption class="fine">行數取自 <code>origin/week2day4-books</code>。<code>workflows/</code> 另有工廠以外的 workflow，圖上沒有列。九份提示詞都只有一段文字，最長的 <code>2-design.md</code> 約 400 個字元。三個 workflow 都呼叫 <code>factory.mjs</code>，所以它是強調的節點。</figcaption>
+      </figure>
+      <p>建議的閱讀順序：</p>
+      <ol class="plain-steps">
+        <li><code>.github/workflows/factory.yml</code>：開頭的 <code>on:</code> 與 <code>if:</code> 是啟動條件，後半的步驟就是<a href="#factory-run">九個階段</a>的順序。</li>
+        <li><code>.github/factory/factory.mjs</code>：找 <code>ORDER</code>、<code>CHECKLIST</code> 與 <code>STAGES</code> 三個常數，看每個階段用哪份提示詞、接續哪個工作階段。</li>
+        <li><code>.github/factory/1-plan.md</code>：和 <a href="../course/instructions/week2day3.md">Day 3 講義</a>的 Plan 提示詞對照，差別在提問改成自行決定。</li>
+      </ol>
+      <label class="checklist"><input type="checkbox" id="done-2"><span>我在 <code>factory.yml</code> 找到啟動條件，在 <code>factory.mjs</code> 找到九個階段的順序。</span></label>
+    </section>
+
+    <section class="panel" id="step-3">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">3</span>
+        <h2>啟動 week2day4-end</h2>
+        <span class="pill" data-step-status="3" data-state="pending">待完成</span>
+      </header>
+      <p>切到今天結束時的 checkpoint。<code>npm run seed</code> 依這個分支的 migration 更新本機資料庫，放回範例資料，並補上它們的分錄。它會取代本機資料庫的內容，所以先詢問，輸入 <code>yes</code>。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git checkout week2day4-end
+npm run seed
+npm run dev</code></pre>
+      </div>
+      <p>啟動時的常見問題與處理方式和 Day 2 相同，見 <a href="week2day2.html#step-3">Day 2 第 3 步的排除表</a>。<code>npm run seed</code> 停在 <code>Can't locate revision identified by ...</code> 時，把資料庫檔案改名移開後重新執行。</p>
+      <p class="callout">本 repo 的補充：<code>main</code> 的本機資料庫預設存在 <code>data/accountable.sqlite3</code>，Ed 的分支預設用 <code>data/accountable.db</code>。兩個檔名不同，<code>npm run seed</code> 在 Ed 的分支建立與取代的是 <code>data/accountable.db</code>。</p>
+      <label class="checklist"><input type="checkbox" id="done-3"><span>App 已在瀏覽器開啟，姓名縮寫底下的選單有 Accounting 的四個連結。</span></label>
+    </section>
+
+    <section class="panel" id="step-4">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">4</span>
+        <h2>在瀏覽器看四份報表</h2>
+        <span class="pill" data-step-status="4" data-state="pending">待完成</span>
+      </header>
+      <p>Accounting 在姓名縮寫底下的選單，不在上方列。這個位置是工廠的代理自己決定的，記在 books 的 Decisions。對照<a href="#books-checks">四份報表</a>的表格操作：</p>
+      <ol class="plain-steps">
+        <li>開啟 Profit and loss，看最近 12 個月的圖表。點圖表或損益表上的任一個數字，預期開啟它背後的分錄。</li>
+        <li>開啟 Balance sheet，移動滑桿。預期兩邊的合計在每個日期都相等。</li>
+        <li>開啟 Journal，用科目與日期篩選。點一個科目，預期開啟它的 ledger 與逐筆的累計餘額。</li>
+        <li>開啟 Aged balances，切換客戶與供應商兩個檢視。</li>
+        <li>開啟任一張 invoice 或 bill，找到 Accounting 區塊列出的分錄，核對借方與貸方的合計相等。</li>
+        <li>開啟一張 accepted 的 quote。範例資料裡每張 accepted 的 quote 都已經有 invoice，所以按鈕顯示 Open invoice。要試 Create invoice，先把一張 sent 的 quote 標為 accepted。</li>
+      </ol>
+      <p>看完後在終端機按 Ctrl+C 停止 App。範例資料的月份依執行 <code>npm run seed</code> 的日期產生，畫面上的月份會和簡報的截圖不同。</p>
+      <label class="checklist"><input type="checkbox" id="done-4"><span>我開過四份報表，並在一張 invoice 或 bill 上看到它產生的分錄。</span></label>
+    </section>
+
+    <section class="panel" id="step-5">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">5</span>
+        <h2>讀交接文件</h2>
+        <span class="pill" data-step-status="5" data-state="pending">待完成</span>
+      </header>
+      <p>六項變更在 <code>docs/changes/</code> 各有一個資料夾，裡面是同樣的四份文件。第二行指令列出 <code>main</code> 這條線上從工廠的檔案到最後一筆修正的 8 筆提交，可以對照<a href="#overview">今天的流程</a>的合併順序。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable / week2day4-end</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>ls docs/changes
+git log --oneline --first-parent -8 a216116</code></pre>
+      </div>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看四份文件的行數，變更會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="六項變更的交接文件行數，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">week2day4-end 分支上六項變更各自的四份交接文件與行數</caption>
+            <thead>
+              <tr>
+                <th scope="col">變更</th>
+                <th scope="col"><code>intent.md</code><span class="stage-detail">含 Decisions</span></th>
+                <th scope="col"><code>plan.md</code></th>
+                <th scope="col"><code>ui-check.md</code></th>
+                <th scope="col"><code>review.md</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><code>books</code></th><td>55 行</td><td>238 行</td><td>31 行</td><td>31 行</td></tr>
+              <tr><th scope="row"><code>profit-and-loss</code></th><td>46 行</td><td>244 行</td><td>23 行</td><td>34 行</td></tr>
+              <tr><th scope="row"><code>balance-sheet</code></th><td>44 行</td><td>219 行</td><td>34 行</td><td>28 行</td></tr>
+              <tr><th scope="row"><code>journal</code></th><td>45 行</td><td>237 行</td><td>39 行</td><td>35 行</td></tr>
+              <tr><th scope="row"><code>aged-balances</code></th><td>43 行</td><td>215 行</td><td>31 行</td><td>24 行</td></tr>
+              <tr><th scope="row"><code>quote-to-invoice</code></th><td>39 行</td><td>199 行</td><td>25 行</td><td>24 行</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine"><code>review.md</code> 分成 Important、Nits 與 Checked 三段。<code>docs/STATUS.md</code> 裡各項變更的建置紀錄寫明端對端測試已寫好但沒有在工廠的機器上執行。</figcaption>
+      </figure>
+      <label class="checklist"><input type="checkbox" id="done-5"><span>我讀過至少一份 <code>review.md</code>，並在另一份 intent 找到 <code>Decisions</code> 段落。</span></label>
+    </section>
+
+    <section class="panel" id="step-6">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">6</span>
+        <h2>回到自己的 main</h2>
+        <span class="pill" data-step-status="6" data-state="pending">待完成</span>
+      </header>
+      <p class="callout">本 repo 的補充，講義沒有這一步。本 repo 的 <code>main</code> 是自己的建置，<code>package-lock.json</code> 與 <code>uv.lock</code> 都和 Ed 的分支不同。本 repo 的指令以 <code>uv run --no-sync</code> 執行，不會自動同步 Python 套件。切回 <code>main</code> 後要重新安裝。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git checkout main
+npm install
+uv sync</code></pre>
+      </div>
+      <p>接著可執行 <code>npm run check:quick</code> 確認環境已還原。Ed 的 <code>data/accountable.db</code> 符合 <code>.gitignore</code> 的 <code>*.db</code>，會留在 <code>data/</code>，下次切到 checkpoint 可繼續使用。</p>
+      <label class="checklist"><input type="checkbox" id="done-6"><span>已回到 <code>main</code>，<code>npm install</code> 與 <code>uv sync</code> 執行完成。</span></label>
+    </section>
+
+    <section class="panel" id="build">
+      <h2>自己建置的路線</h2>
+      <p>這一節依講義「If you'd rather build it yourself」的順序列出指令與 issue 的內文，供實際建置時複製，不計入上面的進度。講義記載這條路線需要許多小時的代理時間。工廠在 GitHub 的電腦上以你的 Claude 訂閱執行，需要 Pro 以上的方案。</p>
+      <p class="callout">限制：這條路線沒有在本 repo 執行過，本 repo 的 fork 也沒有設定工廠。本 repo 的 <code>main</code> 是自己的建置，還沒有 Day 2 與 Day 3 的功能，而六份 intent 是針對 Ed 的 Day 3 版本寫的。要走這條路線，得先完成前兩天的建置，或改從 Ed 的 Day 3 版本開始。</p>
+
+      <div class="block" id="build-start">
+        <h3>起點</h3>
+        <p>講義的起點是自己 Day 3 的 <code>main</code>。改用 Ed 的 Day 3 版本時，下面三行把自己的工作留在 <code>my-week2day3</code> 分支，並把本機的 <code>main</code> 移到 Ed 的 <code>week2day3-end</code>。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable · 改用 Ed 的 Day 3 版本</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout main
+git branch my-week2day3
+git checkout --no-track -B main origin/week2day3-end</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-setup">
+        <h3>設定工廠</h3>
+        <p>工廠的檔案在 Ed 的 checkpoint 裡。把它們複製到自己的 <code>main</code> 並提交。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout origin/week2day4-books -- .github/workflows/factory.yml .github/workflows/merging-agent.yml .github/workflows/review.yml .github/factory
+git commit -m "The factory"</code></pre>
+        </div>
+        <p>接著在 GitHub 上自己的 fork 完成六個步驟。第一步是推送 <code>main</code>。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main · 步驟 1</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git push fork main</code></pre>
+        </div>
+        <p>如果先前把 <code>main</code> 移到 Ed 的分支，GitHub 會拒絕這次推送，因為 fork 的 <code>main</code> 還有你自己的工作。先把那些工作推成獨立的分支，再強制取代 fork 的 <code>main</code>。強制推送會覆寫遠端的 <code>main</code>，執行前先確認第一行已經成功。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main · 步驟 1 被拒絕時</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git push fork my-week2day3
+git push --force fork main</code></pre>
+        </div>
+        <ol class="plain-steps" start="2">
+          <li>開啟 Actions 分頁。GitHub 詢問時啟用 workflows，和 Week 1 Day 4 相同。</li>
+          <li>在終端機執行 <code>claude setup-token</code> 產生工廠用的 token。它用瀏覽器登入，印出一個效期一年的 token。</li>
+          <li>在 fork 的 Settings 選 Secrets and variables，再選 Actions，新增名為 <code>CLAUDE_CODE_OAUTH_TOKEN</code> 的 repository secret，值是那個 token。</li>
+          <li>在 Settings 選 Actions，再選 General，在 Workflow permissions 勾選「Allow GitHub Actions to create and approve pull requests」並儲存。工廠以 GitHub Actions 的身分開 pull request。</li>
+          <li>開啟 Issues 分頁。Issues 若是關閉的，先在 Settings 開啟，再新增名為 <code>factory</code> 的標籤。</li>
+        </ol>
+        <p class="fine">對照 2026-11-30 的 Claude Code 文件：<code>claude setup-token</code> 產生一年期的 OAuth token，需要 Pro、Max、Ultra、Team 或 Enterprise 方案。文件另記載驗證的優先順序：環境裡若同時有 <code>ANTHROPIC_API_KEY</code>，非互動模式會優先使用它，費用就記在 API 而不是訂閱。Ed 的 workflow 只設定了 <code>CLAUDE_CODE_OAUTH_TOKEN</code>。課程指南記載工廠不需要 GitHub App，也不需要 API key。</p>
+      </div>
+
+      <div class="block" id="build-books">
+        <h3>先做 books</h3>
+        <p>開一個標題為 <code>Books</code> 的 issue，內文是下面第一份 intent，再加上 <code>factory</code> 標籤。Issue 上的檢核清單會隨著階段打勾。PR 轉為 ready 後，依<a href="#build-merge">審查與合併</a>的做法合併它，再開其餘的 issue。</p>
+        <p>其餘五項各開一個 issue，標題與內文如下表。全部開好後，在 issue 清單全選，一次加上 <code>factory</code> 標籤，每個標籤各啟動一次工廠。課程指南建議 Pro 方案一次只加一個。分支與 <code>docs/changes/</code> 的資料夾以 issue 的標題命名：轉小寫，非英數字元換成連字號。</p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看各段條數，標題會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="六個 issue 的標題、分支與 intent 條數，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">六個 issue 的標題、分支名，以及 intent 各段的條數</caption>
+              <thead>
+                <tr>
+                  <th scope="col">issue 標題</th>
+                  <th scope="col">分支與資料夾</th>
+                  <th scope="col">Constraints</th>
+                  <th scope="col">Not in this change</th>
+                  <th scope="col">Success criteria</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Books</th><td><code>books</code></td><td>12 條</td><td>4 條</td><td>5 條</td></tr>
+                <tr><th scope="row">Profit and loss</th><td><code>profit-and-loss</code></td><td>7 條</td><td>3 條</td><td>5 條</td></tr>
+                <tr><th scope="row">Balance sheet</th><td><code>balance-sheet</code></td><td>7 條</td><td>3 條</td><td>4 條</td></tr>
+                <tr><th scope="row">Journal</th><td><code>journal</code></td><td>6 條</td><td>2 條</td><td>5 條</td></tr>
+                <tr><th scope="row">Aged balances</th><td><code>aged-balances</code></td><td>6 條</td><td>2 條</td><td>4 條</td></tr>
+                <tr><th scope="row">Quote to invoice</th><td><code>quote-to-invoice</code></td><td>7 條</td><td>2 條</td><td>4 條</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">條數取自講義。六份 intent 都有同樣的兩條：每個單元測試在一秒內完成，以及除非計畫提出理由否則不新增相依套件。講義註明 Ed 在影片中改用手機上的 Claude Code on the web 啟動 quote to invoice，交給工廠也做得出來。</figcaption>
+        </figure>
+        <details class="intent-full">
+          <summary>Books 的 intent 全文（41 行）</summary>
+          <div class="code prompt">
+            <div class="code-head"><span>issue 內文 · Books</span><button class="copy" type="button" hidden>複製</button></div>
+            <pre><code># Intent: the books
+
+## Problem
+
+Accountable records invoices, payments and bills, but it keeps no books. Nobody can see whether the business is making a profit, what it owns and owes on a given day, or check that the figures add up the way an accountant would.
+
+## Proposed outcome
+
+Accountable keeps double-entry books in the background. Every event that moves money posts a journal entry: issuing or voiding an invoice, recording or deleting a payment, adding, changing or deleting a bill, marking a bill paid or unpaid, and the opening cash balance in Settings. The records that already exist get their entries too, so the books are complete from the first day.
+
+A new Accounting section in the menu has four pages for the reports to come: Profit and loss, Balance sheet, Journal and Aged balances. For now each says the report is coming soon. The backend gives those reports what they'll need: any account's balance on a given date, each account's totals month by month, and the entries behind any figure, each linking to the invoice, payment or bill it came from.
+
+## Constraints
+
+- A fixed chart of accounts: Cash, Receivable, Payable, Tax payable, Owner's equity, Revenue, and one expense account for each bill category (Software, Contractors, Travel, Office, Marketing and Other).
+- Issuing an invoice debits Receivable with its total, and credits Revenue with its subtotal and Tax payable with its tax, on the issue date. A payment debits Cash and credits Receivable, on the payment date.
+- A bill debits the expense account for its category with its total, tax included, and credits Payable, on the bill date. Tax on a bill counts as part of the expense, since Accountable doesn't claim tax back. Marking a bill paid debits Payable and credits Cash, on the date it was paid.
+- The opening balance in Settings debits Cash and credits Owner's equity, on its date.
+- Every entry balances: its debits equal its credits, to the cent. Amounts are whole cents.
+- Entries are never changed or deleted. When something is voided, deleted, changed or undone, a reversing entry cancels the old one, dated the same as the entry it reverses, and a changed bill or opening balance then posts a new entry. That way every month's figures still match the records.
+- An entry is posted in the same database transaction as the change that causes it, so a record never exists without its entry, or an entry without its record.
+- Each entry records which record it came from, what kind of event it was, and who made the change.
+- The four checks below run in their own test file, backend/tests/test_books_checks.py, which no later change may edit: every entry balances; the books as a whole balance; Receivable equals what the issued invoices say is still owed; Payable equals the total of the unpaid bills.
+- The Accounting pages follow the app's design, in light and dark mode, and each placeholder says plainly what the page will show.
+- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
+- No new dependencies unless the plan makes the case for one.
+
+## Not in this change
+
+- The reports themselves.
+- Entering journal entries by hand, or changing the chart of accounts.
+- Closing a year, tax returns, or claiming tax back on bills.
+- Bank accounts or reconciling with a bank statement.
+
+## Success criteria
+
+1. npm run check passes.
+2. Every invoice issued, payment, void, bill, bill paid and opening balance has exactly the entries above, and a reversal cancels its entry exactly.
+3. Receivable matches the invoices, Payable matches the bills, and the books balance, on the sample data and after every kind of change.
+4. On a fresh copy with the sample data, the ledger's Cash today equals the cash balance the dashboard's cash flow chart shows for today.
+5. The Accounting section appears in the menu with its four pages, each saying what's coming.</code></pre>
+          </div>
+        </details>
+        <details class="intent-full">
+          <summary>Profit and loss 的 intent 全文（33 行）</summary>
+          <div class="code prompt">
+            <div class="code-head"><span>issue 內文 · Profit and loss</span><button class="copy" type="button" hidden>複製</button></div>
+            <pre><code># Intent: profit and loss
+
+## Problem
+
+The dashboard shows sales and cash, but nobody can see whether the business is making a profit, or where its money goes.
+
+## Proposed outcome
+
+The Profit and loss page under Accounting opens with a chart of the last 12 months: revenue as one bar each month, expenses beside it stacked by category in each category's color, and a bold line for the profit. Below the chart, the statement for a chosen period: revenue, each expense category, total expenses, profit, and the profit margin as a percentage. A switch picks a month, a quarter or a year, with arrows to step back through earlier periods, and each figure shows its change from the period before. Clicking any figure, in the chart or the statement, opens the entries behind it, each linking to its invoice or bill.
+
+## Constraints
+
+- Every figure comes from the books, never worked out again from the invoices and bills.
+- Revenue counts when an invoice is issued, and expenses on the bill date, so the page explains in one line that profit isn't the same as cash.
+- The expense categories use the same colors as the spending chart in the dashboard's Money section.
+- The chart matches the dashboard's other charts: the same chart library, the brand's colors in light and dark mode, and the same tooltips.
+- A change from a period with nothing in it shows as new, never as a percentage, and nothing divides by zero.
+- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
+- No new dependencies unless the plan makes the case for one.
+
+## Not in this change
+
+- Budgets, or comparing against a budget.
+- A cash basis view.
+- Exporting or printing the statement.
+
+## Success criteria
+
+1. npm run check passes.
+2. Each month's revenue and expenses match the books' entries for that month exactly, and the statement adds up.
+3. Clicking a figure lists exactly the entries behind it.
+4. The month, quarter and year switches and the arrows show the right periods, with the right changes from the period before.
+5. On a fresh copy with the sample data, the chart shows a full year and the page looks like it belongs in the app.</code></pre>
+          </div>
+        </details>
+        <details class="intent-full">
+          <summary>Balance sheet 的 intent 全文（32 行）</summary>
+          <div class="code prompt">
+            <div class="code-head"><span>issue 內文 · Balance sheet</span><button class="copy" type="button" hidden>複製</button></div>
+            <pre><code># Intent: balance sheet
+
+## Problem
+
+Nobody can see what the business owns and what it owes on a given day, or see for themselves that the books balance.
+
+## Proposed outcome
+
+The Balance sheet page under Accounting shows two columns side by side. On the left, what the business owns: Cash and Receivable. On the right, what it owes and what belongs to the owner: Payable, Tax payable, Owner's equity and the profit to date. Each column's total sits at the bottom, with a clear mark when the two are equal. Above the columns, two stacked bars of the same height, one for each side, are made of the accounts in their own colors. A slider runs across the last 12 months, stopping at each month's end and at today. Moving it redraws the bars and the figures for that date, so you can watch the business change month by month and stay balanced. Clicking any figure opens the entries behind it, up to that date.
+
+## Constraints
+
+- Every figure comes from the books, as they stood at the end of the chosen date.
+- The profit to date is all revenue less all expenses up to that date, since the books are never closed.
+- If the two sides ever differ, the page says so plainly, with the difference, rather than hiding it.
+- The slider works with the keyboard as well as the mouse.
+- The bars match the dashboard's charts: the same chart library, the brand's colors in light and dark mode, and the same tooltips.
+- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
+- No new dependencies unless the plan makes the case for one.
+
+## Not in this change
+
+- Comparing two dates side by side.
+- Financial ratios.
+- Exporting or printing the statement.
+
+## Success criteria
+
+1. npm run check passes.
+2. For every date on the slider, each account's figure matches its balance in the books on that date, and the two sides are equal.
+3. Clicking a figure lists exactly the entries behind it up to that date.
+4. On a fresh copy with the sample data, the bars and columns are full for every month and the page looks like it belongs in the app.</code></pre>
+          </div>
+        </details>
+        <details class="intent-full">
+          <summary>Journal 的 intent 全文（31 行）</summary>
+          <div class="code prompt">
+            <div class="code-head"><span>issue 內文 · Journal</span><button class="copy" type="button" hidden>複製</button></div>
+            <pre><code># Intent: the journal
+
+## Problem
+
+The books are hidden. Nobody can see the entries an invoice or a bill made, or follow an account's balance over time.
+
+## Proposed outcome
+
+Every invoice, payment and bill shows an Accounting panel with the entries it made: each line's account, debit and credit, with reversals marked. The Journal page under Accounting lists every entry, newest first, with filters for the account and the dates, and a search by description or document number, each entry linking to the record it came from. Clicking an account anywhere opens its ledger: a chart of its balance over the last 12 months, and every line that touched it with a running balance.
+
+## Constraints
+
+- Everything here is read only. Entries can't be changed from these pages.
+- Debits and credits are shown the way an accountant expects: in two columns, with each entry's totals equal.
+- The Journal and each ledger stay quick with every entry in the sample data, and load more as you scroll or page.
+- The chart matches the dashboard's other charts: the same chart library, the brand's colors in light and dark mode, and the same tooltips.
+- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
+- No new dependencies unless the plan makes the case for one.
+
+## Not in this change
+
+- Entering or editing journal entries.
+- Exporting the journal.
+
+## Success criteria
+
+1. npm run check passes.
+2. The Accounting panel on an invoice, a payment or a bill shows exactly the entries it made, reversals included.
+3. Each ledger's running balance ends at the account's balance in the books.
+4. The filters and search find the right entries.
+5. On a fresh copy with the sample data, the Journal, the ledgers and the panels are full and look like they belong in the app.</code></pre>
+          </div>
+        </details>
+        <details class="intent-full">
+          <summary>Aged balances 的 intent 全文（30 行）</summary>
+          <div class="code prompt">
+            <div class="code-head"><span>issue 內文 · Aged balances</span><button class="copy" type="button" hidden>複製</button></div>
+            <pre><code># Intent: aged balances
+
+## Problem
+
+The dashboard shows how much is overdue in total, but not who owes it or for how long. The same goes for what we owe our suppliers.
+
+## Proposed outcome
+
+The Aged balances page under Accounting has two views: what customers owe us, and what we owe suppliers. Each lists the organizations with money outstanding, splitting what each owes into not yet due, 1 to 30, 31 to 60, 61 to 90 and over 90 days past due. Each organization has a horizontal bar made of those parts, in colors that go from calm to alarming, and the list starts with whoever has the oldest money outstanding. A totals row sits at the bottom. Clicking an organization shows its open invoices or bills, and a date picker shows the balances as they stood on an earlier day.
+
+## Constraints
+
+- Money is aged by its due date.
+- The totals agree with the books: what customers owe equals Receivable, and what we owe equals Payable, on the chosen date.
+- The parts use the same colors as the overdue chart in the dashboard's Money section.
+- The bars match the dashboard's charts: the same chart library, the brand's colors in light and dark mode, and the same tooltips.
+- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
+- No new dependencies unless the plan makes the case for one.
+
+## Not in this change
+
+- Sending statements or reminders.
+- Exporting or printing the report.
+
+## Success criteria
+
+1. npm run check passes.
+2. Each organization's parts add up to what it owes, and the totals equal Receivable and Payable in the books on the chosen date.
+3. Tests with fixed dates prove which part each invoice and bill falls in, including on the boundary days.
+4. On a fresh copy with the sample data, both views have customers and suppliers in every part and the page looks like it belongs in the app.</code></pre>
+          </div>
+        </details>
+        <details class="intent-full">
+          <summary>Quote to invoice 的 intent 全文（31 行）</summary>
+          <div class="code prompt">
+            <div class="code-head"><span>issue 內文 · Quote to invoice</span><button class="copy" type="button" hidden>複製</button></div>
+            <pre><code># Intent: quote to invoice
+
+## Problem
+
+When a customer accepts a quote, someone has to type its lines again into a new invoice, which is slow and invites mistakes.
+
+## Proposed outcome
+
+An accepted quote has a Create invoice button. It makes a draft invoice on the quote's deal with the quote's lines, quantities, prices and Bill to, and opens it. The quote then links to its invoice, and the invoice links back to the quote.
+
+## Constraints
+
+- Only an accepted quote can make an invoice, and only one. After that the button opens the invoice.
+- The invoice is an ordinary draft that can be changed until it's issued.
+- The lines keep the quote's prices, even if a product's price has changed since.
+- The tax comes from Settings, as on every invoice. If the rate has changed since the quote, the draft says so.
+- The sample invoices that match an accepted quote are linked to it.
+- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
+- No new dependencies unless the plan makes the case for one.
+
+## Not in this change
+
+- Invoicing part of a quote, or a deposit.
+- One invoice for several quotes.
+
+## Success criteria
+
+1. npm run check passes.
+2. The invoice's lines, quantities and prices match the quote's exactly.
+3. A second invoice from the same quote is refused, through the page or the API.
+4. The quote and the invoice link to each other.</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="block" id="build-merge">
+        <h3>審查與合併</h3>
+        <p>工廠工作時 PR 是 draft，審查的修正完成後轉為 ready。這時由 lead 讀變更與審查報告，並在合併前於自己的電腦執行完整檢查。第二行的 <code>&lt;the pull request's branch&gt;</code> 換成那份 PR 的分支名。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable · 合併前</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git fetch fork
+git checkout &lt;the pull request's branch&gt;
+npm run check</code></pre>
+        </div>
+        <p>測試失敗時在這個分支修正，重新執行 <code>npm run check</code>，以 <code>git push fork &lt;分支&gt;</code> 推送後再到 GitHub 合併。每次合併後，merging agent 會更新其餘的 PR，等它做完再合併下一項。全部合併後，把本機的 <code>main</code> 更新到最新。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable · 全部合併後</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout main
+git pull fork main
+npm run seed
+npm run dev</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-notes">
+        <h3>課程指南列出的注意事項</h3>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看說明，項目會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="自己建置時的注意事項，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">課程指南對自己建置工廠列出的注意事項</caption>
+              <thead>
+                <tr>
+                  <th scope="col">項目</th>
+                  <th scope="col">說明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">fork 沒有 issue</th><td>GitHub 不會把 issue 複製到 fork，fork 一開始也關閉 Issues。每個 issue 都要自己開</td></tr>
+                <tr><th scope="row">誰能啟動</th><td>只有 repo 的擁有者。別人加的 <code>factory</code> 標籤會被 workflow 忽略</td></tr>
+                <tr><th scope="row">用量</th><td>每次執行數小時。Ed 的 books 花了 2 小時 18 分，每份報表約 2 到 3 小時</td></tr>
+                <tr><th scope="row">執行中斷</th><td>見<a href="#stopped-run">執行中斷時</a>：從 Actions 分頁指定階段重新啟動</td></tr>
+                <tr><th scope="row">改工廠的提示詞</th><td>workflow 一律從 <code>main</code> 取用 <code>.github/factory/</code>。要改提示詞，改在 <code>main</code></td></tr>
+                <tr><th scope="row">Render</th><td>每次合併進 fork 的 <code>main</code>，CI 通過後就部署到 Render，它的 migration 會更動 Supabase 資料庫，和 Week 1 Day 5 相同</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">整理自 <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-4-cloud-agents-software-factory">Week 2 課程指南的 Day 4</a>。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel" id="sources">
+      <h2>資料來源與限制</h2>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看用途，來源會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="資料來源對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table">
+            <caption class="sr-only">這份筆記使用的資料來源與各自提供的內容</caption>
+            <thead>
+              <tr>
+                <th scope="col">來源</th>
+                <th scope="col">提供的內容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><a href="../course/instructions/week2day4.md">Day 4 原文講義</a></th>
+                <td>兩個 checkpoint、指令、設定工廠的步驟、六份 intent</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-4-cloud-agents-software-factory">Week 2 課程指南的 Day 4</a></th>
+                <td>簡報摘要、checkpoint 的內容、16 條注意事項、用量與耗時</td>
+              </tr>
+              <tr>
+                <th scope="row">課程簡報 <code>AI SDLC W2D4.pptx</code> 與講者備註</th>
+                <td>共 15 頁。雲端代理、兩種共用代理、工廠的五步、過夜執行的數字、人工審查的三種界線、五個採用層級，以及各頁引用的出處。檔案在課程提供的壓縮檔裡，不在這個 repo</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>origin/week2day4-end</code> 的 <code>.github/</code></th>
+                <td>三個 workflow、九份提示詞與 <code>factory.mjs</code> 的內容與行號</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>origin/week2day4-end</code> 的 <code>docs/changes/</code> 與 <code>docs/STATUS.md</code></th>
+                <td>各 intent 的 Decisions、審查報告的發現數、文件行數、建置紀錄</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>git log origin/week2day4-end</code></th>
+                <td>提交的 ID、訊息、作者與時間</td>
+              </tr>
+              <tr>
+                <th scope="row">Claude Code、Claude 與 GitHub 的現行文件<span class="stage-detail">2026-11-30 查閱</span></th>
+                <td><code>claude setup-token</code>、驗證的優先順序、Claude Code on the web 的方案、Remote Control、Claude Tag，以及 <code>GITHUB_TOKEN</code> 觸發的事件</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="../course/cheap_llm_instructions/week2day4.md">低成本路線的 Day 4 講義</a></th>
+                <td>第二個 clone 的做法</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="https://diagramdesign.dev/">Diagram Design</a> 與它的公開 repo</th>
+                <td>圖型的選擇與繪製規則</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <p>限制有八項。</p>
+      <ol class="plain-steps">
+        <li>所有數字都是 Ed 那一次執行的紀錄。換一個模型或重跑一次，耗時、Decisions 的內容、審查發現與失敗的測試都可能不同。</li>
+        <li>本 repo 尚未執行 Day 4 的任何一步。checkpoint 分支只以 <code>git show</code> 與 <code>git log</code> 唯讀讀取，沒有切換分支，也沒有執行 <code>npm run seed</code> 與 <code>npm run dev</code>。第 4 步在瀏覽器的操作項目取自講義、課程指南與 intent，沒有實際操作過。自己建置的路線沒有執行過。</li>
+        <li>簡報引用的業界數字與說法，包括 Stripe、Assembled、Spawn、StrongDM、五個層級的估計比例與徵才啟事的統計，這份筆記只轉述簡報與備註，沒有查證原始來源。</li>
+        <li>時間軸用的是提交時間。它記錄每筆提交完成的時點，不是代理實際工作的時間。沒有審查修正提交的三項，圖上的長條比實際的執行短。</li>
+        <li>PR 編號與 Actions 的執行紀錄不在 Git 裡。簡報備註記載這次執行在另一個 repo <code>ed-donner/accountable-factory-overnight</code>，這份筆記沒有讀那個 repo。</li>
+        <li>Claude Code 的文件與 Ed 的設定有一處不同的寫法：<code>factory.mjs</code> 以 <code>--output-format stream-json</code> 搭配 <code>--verbose</code> 執行，查閱的文件頁面把兩者並列為範例，沒有寫明前者必須搭配後者。</li>
+        <li>10 張圖依 Diagram Design 的選型與規則手寫成內嵌 SVG：先選圖型，每張最多兩個強調，節點與連線數不超過各圖型的上限，連線只走水平與垂直。和那個 skill 有三點不同：它產出獨立的 HTML 檔，這裡把圖內嵌在頁面；它用自己的色票、字型與 960 寬的畫布，這裡用頁面的顏色、720 與 360 兩種寬度與較大的字級；它附的檢查腳本沒有執行，改用瀏覽器量測文字是否超出方框或互相重疊。</li>
+        <li>有三張圖做了簡化。泳道圖把兩個工作階段與腳本執行的兩個步驟畫在同一條泳道。三個雲端代理的架構圖沒有畫出它們都從 <code>main</code> 取用 <code>.github/factory/</code>。時序圖把 merging agent 對每個分支各自的一次執行，畫成一條生命線上的迴圈。</li>
+      </ol>
+    </section>
+
+  </main>
+</div>
+
+<footer class="footer shell fine">
+  <a href="../course/cheap_llm_instructions/week2day4.md">低成本模型路線今天只看課程影片，不建置</a> · <a href="https://diagramdesign.dev/">Diagram Design</a>
+</footer>
+<div class="sr-only" id="copy-status" role="status"></div>
+
+<script>
+const copyStatus = document.getElementById('copy-status');
+
+function selectCode(code) {
+  const selection = window.getSelection();
+  if (!selection) return null;
+
+  const range = document.createRange();
+  range.selectNodeContents(code);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return selection;
+}
+
+document.querySelectorAll('.code').forEach((block) => {
+  const code = block.querySelector('pre code');
+  const button = block.querySelector('.copy');
+  let feedbackTimer;
+
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    let message = '已複製';
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+    } catch {
+      try {
+        const selection = selectCode(code);
+        if (selection && document.execCommand('copy')) {
+          selection.removeAllRanges();
+        } else {
+          message = '請手動複製';
+        }
+      } catch {
+        message = '請手動複製';
+      }
+    }
+    window.clearTimeout(feedbackTimer);
+    copyStatus.textContent = message;
+    button.textContent = message;
+    feedbackTimer = window.setTimeout(() => {
+      button.textContent = '複製';
+      copyStatus.textContent = '';
+    }, 1800);
+  });
+});
+
+const progressKey = 'week2day4-checkpoint-checklist';
+const checkboxes = [...document.querySelectorAll('.checklist input')];
+const progressTotal = document.getElementById('progress-total');
+const progressMeter = document.getElementById('progress-meter');
+const nextStepLine = document.getElementById('next-step-line');
+const nextStep = document.createElement('a');
+nextStep.id = 'next-step';
+const statusLabels = { done: '完成', next: '下一步', pending: '待完成' };
+
+function updateProgress() {
+  const next = checkboxes.find((checkbox) => !checkbox.checked);
+  const completed = checkboxes.filter((checkbox) => checkbox.checked).length;
+
+  progressTotal.textContent = '完成 ' + completed + '／' + checkboxes.length + ' 步';
+  progressMeter.value = completed;
+  checkboxes.forEach((checkbox) => {
+    const step = checkbox.id.slice('done-'.length);
+    const state = checkbox.checked ? 'done' : checkbox === next ? 'next' : 'pending';
+    document.querySelectorAll('[data-step-status="' + step + '"]').forEach((pill) => {
+      pill.dataset.state = state;
+      pill.textContent = statusLabels[state];
+    });
+  });
+
+  if (next) {
+    const section = next.closest('section');
+    nextStep.href = '#' + section.id;
+    nextStep.textContent = section.querySelector('h2').textContent;
+    nextStepLine.replaceChildren('下一步是', nextStep, '。');
+  } else {
+    nextStepLine.textContent = '六步練習皆已完成。';
+  }
+}
+
+let savedProgress = {};
+try {
+  const storedProgress = JSON.parse(localStorage.getItem(progressKey));
+  if (storedProgress && typeof storedProgress === 'object' && !Array.isArray(storedProgress)) {
+    savedProgress = storedProgress;
+  }
+} catch {
+  // Storage can be unavailable when the browser opens a local file.
+}
+
+checkboxes.forEach((checkbox) => {
+  const saved = savedProgress[checkbox.id];
+  checkbox.checked = typeof saved === 'boolean' ? saved : checkbox.defaultChecked;
+  checkbox.addEventListener('change', () => {
+    savedProgress[checkbox.id] = checkbox.checked;
+    updateProgress();
+    try {
+      localStorage.setItem(progressKey, JSON.stringify(savedProgress));
+    } catch {
+      // The current page still tracks changes without storage.
+    }
+  });
+});
+updateProgress();
+
+function markCurrentSection() {
+  document.querySelectorAll('.toc-list a').forEach((link) => {
+    if (link.hash === window.location.hash) {
+      link.setAttribute('aria-current', 'location');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+
+window.addEventListener('hashchange', markCurrentSection);
+markCurrentSection();
+</script>
+</body>
+</html>

@@ -747,7 +747,7 @@ progress { width: 100%; height: 10px; accent-color: var(--green); }
               </g>
             </svg>
           </div>
-          <figcaption class="fine">圖中是 A 的 PR。B 的 PR 走同一條路，作者與審查者互換，合併仍由兼任 lead 的 A 執行。B 若要求修改，A 修正後重新送審。課程到 Day 4 才用 <code>.github/workflows/review.yml</code> 設定雲端審查代理。在那之前，兩人各自在自己的電腦執行同一份 <code>reviewer</code> 定義。</figcaption>
+          <figcaption class="fine">圖中是 A 的 PR。B 的 PR 走同一條路，作者與審查者互換，合併仍由兼任 lead 的 A 執行。B 若要求修改，A 修正後重新送審。課程到 Day 4 才用 <code>.github/workflows/review.yml</code> 設定雲端審查代理，見 <a href="week2day4.html#factory">Day 4 筆記</a>。在那之前，兩人各自在自己的電腦執行同一份 <code>reviewer</code> 定義。</figcaption>
         </figure>
         <p>審查要多深，依變更的風險決定。課程把 Accountable 歸為中等風險，做法是針對性的審查：兩個審查代理，加上一個人檢查設計、重要的程式和測試。課程舉的兩個實例是 Stripe 每份 PR 都由另一位工程師核准，Anthropic 的 Claude Code 團隊依風險決定人工審查的人數。</p>
       </div>

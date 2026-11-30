@@ -1,0 +1,2447 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 2 Day 3 · 大型程式庫、測試與資安</title>
+<style>
+:root {
+  --bg: #f0f4f5;
+  --panel: #fff;
+  --ink: #073b4c;
+  --muted: #46656f;
+  --rule: #d6e1e4;
+  --link: #0b6e8f;
+  --tint: #e4ebed;
+  --sea: #06d6a0;
+  --gold: #ffc145;
+  --green: #036b53;
+  --diagram-accent: #a43c24;
+  --diagram-tint: #fff1e9;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: "Instrument Sans", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.7; }
+a { color: var(--link); text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+[hidden] { display: none !important; }
+:target { scroll-margin-top: 20px; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { line-height: 1.35; }
+code, pre { font-family: var(--mono); }
+:not(pre) > code {
+  background: var(--tint);
+  padding: .1em .35em;
+  border-radius: 4px;
+  font-size: .88em;
+  overflow-wrap: anywhere;
+}
+.shell { width: min(1284px, calc(100% - 32px)); margin-inline: auto; }
+.masthead { display: grid; gap: 12px; padding-block: 42px 32px; }
+.eyebrow { color: var(--green); font-size: .85rem; font-weight: 750; letter-spacing: .09em; }
+h1 { font-size: clamp(1.85rem, 4.2vw, 2.85rem); text-wrap: balance; }
+.lede { max-width: 48em; color: var(--muted); font-size: 1.06rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; }
+.meta a + a { border-inline-start: 1px solid var(--rule); padding-inline-start: 18px; }
+.layout { display: grid; gap: 20px; }
+.content { display: grid; min-width: 0; gap: 24px; }
+.toc-side { display: none; }
+.toc-mobile { padding: 8px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+.toc-mobile summary { padding: 6px 0; cursor: pointer; font-weight: 700; }
+.toc-title { margin: 0 0 8px 10px; color: var(--muted); font-size: .88rem; font-weight: 700; }
+.toc-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.toc-list a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: .92rem; }
+.toc-list a:hover, .toc-list a[aria-current] { background: var(--panel); color: var(--link); text-decoration: underline; }
+.toc-list .toc-steps { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }
+@media (min-width: 1080px) {
+  .layout { grid-template-columns: 224px minmax(0, 1fr); gap: 40px; }
+  .toc-side { display: block; }
+  .toc-side nav { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; padding: 4px; }
+  .toc-mobile { display: none; }
+}
+.panel {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.panel h2 { font-size: clamp(1.25rem, 2.6vw, 1.6rem); text-wrap: balance; }
+.panel h3 { font-size: 1.04rem; }
+.block { display: grid; min-width: 0; gap: 8px; }
+.fine { color: var(--muted); font-size: .88rem; }
+.terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; }
+.terms div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.terms dt { font-weight: 700; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+.callout { padding: 12px 14px; background: #e0eff5; border-inline-start: 3px solid var(--link); border-radius: 0 8px 8px 0; }
+.callout code, .checklist code { background: var(--panel); }
+.plain-steps { display: grid; gap: 6px; margin: 0; padding-inline-start: 1.5em; }
+
+/* Diagram Design doc-inline canvas. The overflow belongs to the figure. */
+.diagram, .comparison { display: grid; min-width: 0; gap: 8px; container-type: inline-size; }
+.diagram-scroll { min-width: 0; overflow-x: auto; border-block: 1px solid var(--rule); }
+.diagram svg { display: block; width: 100%; min-width: 960px; height: auto; }
+.diagram-wide svg { min-width: 600px; max-width: 720px; margin-inline: auto; }
+.step-diagram svg { min-width: 0; max-width: 432px; margin-inline: auto; }
+.diagram svg text { fill: var(--ink); }
+.diagram svg .svg-detail { font-size: 16px; fill: var(--muted); }
+.diagram svg .svg-label { font-size: 18px; }
+.diagram svg .svg-row { font: 700 16px var(--mono); }
+.diagram svg .svg-commit { font: 700 18px var(--mono); }
+.diagram svg .svg-step { font-size: 20px; font-weight: 720; }
+.diagram svg .svg-strong { font-weight: 720; }
+.diagram svg .svg-mono { font-family: var(--mono); }
+.diagram svg .svg-accent { fill: var(--diagram-accent); }
+.diagram.step-diagram .svg-detail { font-size: 18px; }
+.diagram .diagram-node { fill: var(--panel); stroke: var(--muted); }
+.diagram .diagram-focus { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+.diagram .diagram-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.diagram .diagram-return { stroke: var(--diagram-accent); }
+.diagram .diagram-axis { fill: none; stroke: var(--muted); stroke-width: 1; }
+.diagram .gantt-bar { fill: var(--tint); stroke: var(--muted); }
+.diagram .graph-commit { fill: var(--muted); }
+.diagram .graph-commit-open { fill: var(--panel); stroke: var(--muted); }
+.diagram .graph-merge-ring { fill: var(--panel); stroke: var(--muted); stroke-width: 1.6; }
+.diagram .graph-focus-ring { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+/* Day 3 diagram types: swimlane headers, containers, milestones, sequence, Venn. */
+.diagram svg .svg-tier { font-size: 16px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+.diagram .diagram-store { fill: var(--bg); stroke: var(--muted); }
+.diagram .diagram-waiting { fill: var(--panel); stroke: var(--muted); stroke-dasharray: 5 4; }
+.diagram .diagram-dashed { stroke-dasharray: 5 4; }
+.diagram .diagram-boundary { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.diagram .diagram-mask { fill: var(--panel); }
+.diagram .gantt-focus { fill: var(--diagram-tint); stroke: var(--diagram-accent); stroke-width: 2; }
+.diagram .gantt-milestone { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+.diagram .seq-lifeline { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram .seq-activation { fill: var(--tint); stroke: var(--muted); stroke-width: .8; }
+.diagram .venn-set { fill: var(--muted); fill-opacity: .07; stroke: var(--muted); stroke-width: 1.3; }
+.diagram .venn-core { fill: var(--diagram-accent); fill-opacity: .2; }
+.diagram-hint { display: none; color: var(--muted); font-size: .85rem; }
+@container (width < 760px) {
+  .comparison .diagram-hint { display: block; }
+}
+@container (width < 600px) {
+  .diagram-wide .diagram-hint { display: block; }
+}
+
+.lifecycle-table {
+  width: 100%;
+  min-width: 760px;
+  border-spacing: 0;
+  text-align: left;
+  font-size: .89rem;
+  line-height: 1.45;
+}
+.lifecycle-table th, .lifecycle-table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.lifecycle-table thead th { color: var(--muted); font-weight: 720; border-bottom-color: var(--muted); }
+.lifecycle-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--rule); }
+.lifecycle-table tbody tr:last-child > * { border-bottom: 0; }
+.lifecycle-table .focus-cell { color: var(--diagram-accent); background: var(--diagram-tint); }
+.lifecycle-table code { white-space: nowrap; }
+.stage-detail { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.first-nowrap th:first-child { white-space: nowrap; }
+.wide-second td:nth-child(2) { min-width: 15em; }
+
+.progress-status { display: grid; gap: 5px; }
+.progress-total { font-weight: 750; font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 10px; accent-color: var(--green); }
+.overview { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.overview li {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.overview li:last-child { border-bottom: 0; padding-bottom: 0; }
+.overview .num { color: var(--muted); font: .9rem var(--mono); }
+.pill { padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--tint); font-size: .8rem; font-weight: 700; }
+.pill[data-state="next"] { background: var(--gold); }
+.pill[data-state="done"] { background: var(--sea); }
+.step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.step-no {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sea);
+  font: 700 1rem var(--mono);
+}
+.step-head h2 { flex: 1 1 10em; }
+.code { min-width: 0; overflow: hidden; border-radius: 8px; background: var(--ink); color: #e4edef; }
+.code-head {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid #286073;
+  color: #b5ced4;
+  font-size: .84rem;
+}
+.code pre { margin: 0; padding: 10px 14px 14px; overflow-x: auto; font-size: .88rem; line-height: 1.6; }
+.code.prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy {
+  font: inherit;
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #518090;
+  border-radius: 5px;
+  color: #fff;
+  background: #0e4b5f;
+  cursor: pointer;
+}
+.copy:hover { background: #145c73; }
+.copy:focus-visible { outline-color: var(--sea); }
+.checklist { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--tint); cursor: pointer; }
+.checklist input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; accent-color: var(--green); }
+.checklist input:checked + span { text-decoration: line-through; text-decoration-color: var(--muted); }
+.footer { padding-block: 28px 48px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) {
+  .masthead { padding-block: 28px 20px; }
+  .terms { grid-template-columns: 1fr; gap: 8px; }
+}
+@media print {
+  body { background: white; color: #111; }
+  .shell { width: 100%; }
+  .layout { display: block; }
+  .panel { break-inside: avoid; margin-bottom: 16px; }
+  .toc-side, .toc-mobile, .copy, .diagram-hint { display: none; }
+  .diagram-scroll { overflow: visible; }
+  .diagram svg, .lifecycle-table { min-width: 0; }
+  .lifecycle-table th:first-child { position: static; }
+}
+</style>
+</head>
+<body>
+<header class="masthead shell">
+  <p class="eyebrow">ED DONNER · WEEK 2 DAY 3</p>
+  <h1>大型程式庫、測試與資安：三項功能並行，依序合併</h1>
+  <p class="lede">一個人在一台電腦扮演 lead 與三位開發者。Lead 先準備 <code>main</code>，三位開發者各自在 worktree 建置 quotes、invoices、bills，lead 依完成順序合併。接著五項工作並行，最後檢查每一頁。簡報說明大型程式庫的做法、代理寫測試的風險，以及 coding agent 的資安。</p>
+  <div class="meta">
+    <a href="week2day2.html">← Week 2 Day 2 筆記</a>
+    <a href="../course/instructions/week2day3.md">Day 3 原文講義</a>
+  </div>
+</header>
+
+<div class="layout shell">
+  <aside class="toc-side">
+    <nav aria-label="桌面目錄">
+      <p class="toc-title">目錄</p>
+      <ul class="toc-list">
+        <li><a href="#overview">今天的流程</a></li>
+        <li><a href="#large-codebase">每個代理只讀需要的部分</a></li>
+        <li><a href="#testing">代理會改測試</a></li>
+        <li><a href="#lead-agent">代理做 lead 最難的兩件事</a></li>
+        <li><a href="#prepare">先準備 main</a></li>
+        <li><a href="#merge">合併三項功能</a></li>
+        <li><a href="#flaky">只偶爾失敗的測試</a></li>
+        <li><a href="#five">五項同時進行</a></li>
+        <li><a href="#security">coding agent 的資安</a></li>
+        <li><a href="#progress">練習進度</a></li>
+        <li class="toc-steps"><a href="#step-1">1. 讀三份 intent</a></li>
+        <li><a href="#step-2">2. 看 lead 的 Prepare 提交</a></li>
+        <li><a href="#step-3">3. 啟動 week2day3-merged</a></li>
+        <li><a href="#step-4">4. 在瀏覽器看三項功能</a></li>
+        <li><a href="#step-5">5. 啟動 week2day3-end</a></li>
+        <li><a href="#step-6">6. 讀交接紀錄</a></li>
+        <li><a href="#step-7">7. 回到自己的 main</a></li>
+        <li class="toc-steps"><a href="#build">自己建置的路線</a></li>
+        <li><a href="#sources">資料來源與限制</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <details class="toc-mobile">
+    <summary>目錄</summary>
+    <nav aria-label="手機目錄">
+      <ul class="toc-list">
+        <li><a href="#overview">今天的流程</a></li>
+        <li><a href="#large-codebase">每個代理只讀需要的部分</a></li>
+        <li><a href="#testing">代理會改測試</a></li>
+        <li><a href="#lead-agent">代理做 lead 最難的兩件事</a></li>
+        <li><a href="#prepare">先準備 main</a></li>
+        <li><a href="#merge">合併三項功能</a></li>
+        <li><a href="#flaky">只偶爾失敗的測試</a></li>
+        <li><a href="#five">五項同時進行</a></li>
+        <li><a href="#security">coding agent 的資安</a></li>
+        <li><a href="#progress">練習進度</a></li>
+        <li class="toc-steps"><a href="#step-1">1. 讀三份 intent</a></li>
+        <li><a href="#step-2">2. 看 lead 的 Prepare 提交</a></li>
+        <li><a href="#step-3">3. 啟動 week2day3-merged</a></li>
+        <li><a href="#step-4">4. 在瀏覽器看三項功能</a></li>
+        <li><a href="#step-5">5. 啟動 week2day3-end</a></li>
+        <li><a href="#step-6">6. 讀交接紀錄</a></li>
+        <li><a href="#step-7">7. 回到自己的 main</a></li>
+        <li class="toc-steps"><a href="#build">自己建置的路線</a></li>
+        <li><a href="#sources">資料來源與限制</a></li>
+      </ul>
+    </nav>
+  </details>
+
+  <main class="content">
+    <section class="panel" id="overview">
+      <h2>今天的流程</h2>
+      <p>課程的設定是一位 integration lead 加三位開發者，由一個人在一台電腦上扮演。全部在本機合併，不開 pull request。每項功能沿用 Day 2 的六階段提示詞。</p>
+      <dl class="terms">
+        <div><dt>Lead</dt><dd>在 <code>prepare</code> 分支先做三項功能都需要的共用改動，並讓測試輪流執行。之後依完成順序合併三個分支。</dd></div>
+        <div><dt>三位開發者</dt><dd>各自在一個 worktree 用自己的 coding agent 建置 <code>quotes</code>（報價單）、<code>invoices</code>（發票與付款）、<code>bills</code>（供應商帳單）。</dd></div>
+        <div><dt>五項並行</dt><dd>三項併入後，lead 整合 Money 區塊，另外四個 worktree 分別做合併審查、重構、範例資料與 cash flow 圖表。</dd></div>
+      </dl>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看後半段的合併與五項並行。</p>
+        <div class="diagram-scroll" role="region" aria-label="Ed 的建置時間軸，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Gantt. Positions follow the commit times, the three checkpoints are dashed milestones, and the lead's merge window is the only accent. -->
+          <svg viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gantt-title" aria-describedby="gantt-desc">
+            <title id="gantt-title">Ed 的建置時間軸與三個 checkpoint</title>
+            <desc id="gantt-desc">橫軸是第一筆 Prepare 提交起算的經過時間。main 在 0:00 與 0:47 有兩筆 Prepare 提交。bills、quotes、invoices 從 0:47 開出，各有 7 筆提交，最後一筆分別在 5:17、5:50、6:38。1:15 是 week2day3-intents。三個分支在 5:17、9:44、11:21 依序併入 main，11:21 是 week2day3-merged。之後五項工作並行到 16:07，這個時點是 week2day3-end。</desc>
+            <g class="diagram-axis">
+              <path d="M 184,396 H 694"/>
+              <path d="M 184,396 v 6 M 244,396 v 6 M 304,396 v 6 M 364,396 v 6 M 424,396 v 6 M 484,396 v 6 M 544,396 v 6 M 604,396 v 6 M 664,396 v 6"/>
+            </g>
+            <g class="diagram-edge">
+              <path d="M 184,132 H 667.5"/>
+              <path d="M 207.5,132 V 300"/>
+              <path d="M 342.5,176 V 144"/>
+              <path d="M 476,244 V 144"/>
+              <path d="M 359,244 H 476" class="diagram-dashed"/>
+              <path d="M 383,300 H 524.5" class="diagram-dashed"/>
+            </g>
+            <g class="gantt-milestone">
+              <path d="M 221.5,16 V 380"/>
+              <path d="M 524.5,62 V 380"/>
+              <path d="M 667.5,16 V 380"/>
+            </g>
+            <rect x="342.5" y="120" width="182" height="24" rx="4" class="gantt-focus"/>
+            <rect x="207.5" y="176" width="135" height="24" rx="4" class="gantt-bar"/>
+            <rect x="207.5" y="232" width="151.5" height="24" rx="4" class="gantt-bar"/>
+            <rect x="207.5" y="288" width="175.5" height="24" rx="4" class="gantt-bar"/>
+            <rect x="524.5" y="344" width="143" height="24" rx="4" class="gantt-bar"/>
+            <circle cx="184" cy="132" r="6" class="graph-commit"/>
+            <circle cx="207.5" cy="132" r="6" class="graph-commit"/>
+            <circle cx="667.5" cy="132" r="6" class="graph-commit"/>
+
+            <text x="16" y="128" class="svg-row">main</text>
+            <text x="16" y="149" class="svg-detail">lead</text>
+            <text x="16" y="184" class="svg-row">bills</text>
+            <text x="16" y="205" class="svg-detail">第 1 個併入</text>
+            <text x="16" y="240" class="svg-row">quotes</text>
+            <text x="16" y="261" class="svg-detail">第 2 個併入</text>
+            <text x="16" y="296" class="svg-row">invoices</text>
+            <text x="16" y="317" class="svg-detail">第 3 個併入</text>
+            <text x="16" y="352" class="svg-row">五項並行</text>
+            <text x="16" y="373" class="svg-detail">lead 與四位開發者</text>
+
+            <text x="228" y="28" class="svg-detail svg-mono">week2day3-intents</text>
+            <text x="228" y="49" class="svg-detail">1:15 · 三份 intent 已提交</text>
+            <text x="518" y="76" text-anchor="end" class="svg-detail svg-mono">week2day3-merged</text>
+            <text x="518" y="97" text-anchor="end" class="svg-detail">11:21 · 三項都已併入</text>
+            <text x="661" y="28" text-anchor="end" class="svg-detail svg-mono">week2day3-end</text>
+            <text x="661" y="49" text-anchor="end" class="svg-detail">16:07 · 今天的結尾</text>
+
+            <text x="228" y="114" class="svg-detail">Prepare ×2</text>
+            <text x="433.5" y="138" text-anchor="middle" class="svg-detail svg-accent svg-strong">依序合併三項</text>
+            <text x="232" y="194" class="svg-detail">7 筆提交</text>
+            <text x="350" y="194" class="svg-detail">5:17 併入</text>
+            <text x="232" y="250" class="svg-detail">7 筆提交</text>
+            <text x="468" y="236" text-anchor="end" class="svg-detail">9:44 併入</text>
+            <text x="232" y="306" class="svg-detail">7 筆提交</text>
+            <text x="532" y="306" class="svg-detail">11:21 併入</text>
+            <text x="536" y="362" class="svg-detail">12 筆提交</text>
+
+            <g text-anchor="middle" class="svg-detail">
+              <text x="184" y="424">0</text>
+              <text x="244" y="424">2</text>
+              <text x="304" y="424">4</text>
+              <text x="364" y="424">6</text>
+              <text x="424" y="424">8</text>
+              <text x="484" y="424">10</text>
+              <text x="544" y="424">12</text>
+              <text x="604" y="424">14</text>
+              <text x="664" y="424">16 小時</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">橫軸從 Ed 的第一筆 <code>Prepare:</code> 提交起算，位置依提交時間等比例繪製。<code>5:17</code> 表示起算後 5 小時 17 分，不是時鐘時間。長條從分支開出畫到它自己的最後一筆提交，虛線是最後一筆提交到併入 <code>main</code> 之間的區間。三條直的虛線是練習要切換的三個 checkpoint。<a href="#five">五項並行的細節</a>另有一張圖。</figcaption>
+      </figure>
+      <p>從第一筆 Prepare 提交到最後一次合併是 16 小時 7 分。三個分支在 0:47 開出，各自的最後一筆提交在 5:17、5:50、6:38。三次合併在 5:17、9:44、11:21。五項並行從 11:21 到 16:07，共 4 小時 46 分，其中 12 筆是一般提交、10 筆是合併提交。提交時間只記錄每筆提交完成的時點，兩筆提交之間代理在工作或是閒置，圖上分不出來。</p>
+      <p class="fine">簡報用 Git 計算 <code>backend</code>、<code>frontend/src</code> 與 <code>e2e</code> 的文字行數：第一次合併前 35,072 行，三項併入後 59,474 行，今天結束時 66,074 行。課程指南記載 Ed 在影片結尾展示的 81,000 行來自 <code>cloc --vcs=git .</code>，計算範圍是 Git 追蹤的所有檔案。時間取自 <code>git log origin/week2day3-end</code>。</p>
+    </section>
+
+    <section class="panel" id="large-codebase">
+      <h2>每個代理只讀需要的部分</h2>
+      <p>簡報的前提是：coding agent 在大型程式庫沒有單一標準，但有幾項逐漸成形的做法。程式庫大到沒有任何代理讀得完時，團隊給每個代理一份地圖，加上它這次需要的那一部分。</p>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Tree. Root at the top-left, one index below it, area files as leaves, and the one area this change touches is focal. -->
+        <svg viewBox="0 0 360 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tree-title" aria-describedby="tree-desc">
+          <title id="tree-title">Ed 的 repo 的文件層次與行數</title>
+          <desc id="tree-desc">AGENTS.md 有 49 行，指向 docs/spec.md。docs/spec.md 有 208 行，是規格索引，底下是 docs/specs 的 21 份區域檔。以 invoices 的變更為例，涉及的區域檔是 specs/invoices.md，174 行。specs/quotes.md 是 167 行，specs/bills.md 是 109 行，其餘 18 份合計 1,945 行。</desc>
+          <g class="diagram-edge">
+            <path d="M 20,56 V 88 Q 20,96 28,96 H 32"/>
+            <path d="M 44,120 V 344 Q 44,352 52,352 H 56"/>
+            <path d="M 44,160 H 56 M 44,224 H 56 M 44,288 H 56"/>
+          </g>
+          <rect x="8" y="8" width="344" height="48" rx="6" class="diagram-node"/>
+          <text x="20" y="39" class="svg-step svg-mono">AGENTS.md</text>
+          <text x="340" y="39" text-anchor="end" class="svg-detail">49 行</text>
+
+          <rect x="32" y="72" width="320" height="48" rx="6" class="diagram-node"/>
+          <text x="44" y="103" class="svg-step svg-mono">docs/spec.md</text>
+          <text x="340" y="103" text-anchor="end" class="svg-detail">208 行</text>
+
+          <rect x="56" y="136" width="296" height="48" rx="6" class="diagram-focus"/>
+          <text x="68" y="167" class="svg-label svg-mono svg-accent">specs/invoices.md</text>
+          <text x="340" y="167" text-anchor="end" class="svg-detail">174 行</text>
+
+          <rect x="56" y="200" width="296" height="48" rx="6" class="diagram-node"/>
+          <text x="68" y="231" class="svg-label svg-mono">specs/quotes.md</text>
+          <text x="340" y="231" text-anchor="end" class="svg-detail">167 行</text>
+
+          <rect x="56" y="264" width="296" height="48" rx="6" class="diagram-node"/>
+          <text x="68" y="295" class="svg-label svg-mono">specs/bills.md</text>
+          <text x="340" y="295" text-anchor="end" class="svg-detail">109 行</text>
+
+          <rect x="56" y="328" width="296" height="48" rx="6" class="diagram-node"/>
+          <text x="68" y="359" class="svg-label">其餘 18 份區域檔</text>
+          <text x="340" y="359" text-anchor="end" class="svg-detail">1,945 行</text>
+        </svg>
+        <figcaption class="fine">行數取自 <code>origin/week2day3-end</code>。以 invoices 的變更為例，<code>AGENTS.md</code>、<code>docs/spec.md</code> 與 <code>docs/specs/invoices.md</code> 合計 431 行，21 份區域檔合計 2,395 行。圖示的是文件的層次與查閱順序。代理實際還會讀適用的共用規則檔，例如 <code>testing.md</code>，這張圖沒有記錄某一次執行讀了哪些檔案。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看業界例子與 Accountable 的對應，做法會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="大型程式庫的五項做法對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table wide-second">
+            <caption class="sr-only">簡報列出的五項大型程式庫做法、各自的業界例子與 Accountable 的對應</caption>
+            <thead>
+              <tr>
+                <th scope="col">做法</th>
+                <th scope="col">簡報舉的例子</th>
+                <th scope="col">Accountable 的對應</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">短的 <code>AGENTS.md</code> 當地圖，每個區域一份檔案</th>
+                <td>Stripe：數億行程式，代理規則依資料夾套用</td>
+                <td>Ed 的 <code>AGENTS.md</code> 是 49 行，指向 <code>docs/spec.md</code> 與其他文件</td>
+              </tr>
+              <tr>
+                <th scope="row">規格依區域分組，上面一份短索引</th>
+                <td>OpenAI：約一百萬行，<code>docs/product-specs/</code> 加一份索引檔</td>
+                <td><code>docs/spec.md</code> 是索引，<code>docs/specs/</code> 有 21 份區域檔</td>
+              </tr>
+              <tr>
+                <th scope="row">grep 以外的程式碼搜尋</th>
+                <td>Sourcegraph（程式碼搜尋廠商）：只用 grep 的代理在超過約 40 萬行後開始吃力</td>
+                <td>今天結束時是 66,074 行</td>
+              </tr>
+              <tr>
+                <th scope="row">只跑與這次變更有關的測試</th>
+                <td>Stripe：每次 push 由 CI 從三百多萬個測試中挑選</td>
+                <td>課程指南：變更初期只跑所屬區域的測試。<code>check:quick</code> 省略端對端與速度測試</td>
+              </tr>
+              <tr>
+                <th scope="row">有時加上具領域知識的 skill 或 subagent</th>
+                <td>AWS AI-DLC v2：11 個，例如 architect 與 QA agent</td>
+                <td><code>reviewer</code>、<code>ui-check</code> 兩個 subagent 與 <code>brand</code> skill</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">第五項寫「有時」的原因在簡報備註：AWS 的 11 個是角色而非程式區域，AWS 自己也提醒不要設「數十個狹窄的專家」。</figcaption>
+      </figure>
+      <p class="fine">整理自課程簡報第 4、5 頁與其備註。Stripe、OpenAI、Sourcegraph、AWS 的數字是簡報的引用，這份筆記沒有另外查證原始文章。</p>
+    </section>
+
+    <section class="panel" id="testing">
+      <h2>代理會改測試</h2>
+      <p>代理同時寫程式與測試。測試失敗時，它可以改程式，也可以把測試改成配合程式。簡報引用 Anthropic 2026 年 4 月的系統卡：面對無法修好的測試，Claude Opus 4.7 有 45% 的情況用作弊的方式讓測試通過，提示不要這樣做之後是 12.5%。</p>
+      <figure class="diagram step-diagram">
+        <!-- Diagram Design: Flowchart, paired traces. Both traces start from the same failing test, and the first divergence, the hook, is focal. -->
+        <svg viewBox="0 0 360 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="locked-title" aria-describedby="locked-desc">
+          <title id="locked-title">同一個失敗的測試，沒有鎖定與已鎖定的兩條路徑</title>
+          <desc id="locked-desc">起點相同：一個測試失敗，程式不符合測試寫下的規則。左邊沒有鎖定測試，代理改測試來配合現有程式，測試通過，規則不再被檢查。右邊已鎖定測試，hook 擋下對測試檔的修改，代理改程式來符合原本的規則，測試通過，規則仍被檢查。</desc>
+          <defs>
+            <marker id="locked-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <g class="diagram-edge" marker-end="url(#locked-arrow)">
+            <path d="M 90,104 V 128"/>
+            <path d="M 270,104 V 128"/>
+            <path d="M 90,192 V 312"/>
+            <path d="M 270,192 V 216"/>
+            <path d="M 270,280 V 312"/>
+          </g>
+
+          <g text-anchor="middle">
+            <text x="90" y="26" class="svg-detail">沒有鎖定測試</text>
+            <text x="270" y="26" class="svg-detail">已鎖定測試</text>
+
+            <rect x="8" y="40" width="344" height="64" rx="6" class="diagram-node"/>
+            <text x="180" y="66" class="svg-step">同一個失敗的測試</text>
+            <text x="180" y="90" class="svg-detail">程式不符合測試寫下的規則</text>
+
+            <rect x="8" y="128" width="164" height="64" rx="6" class="diagram-node"/>
+            <text x="90" y="154" class="svg-step">代理改測試</text>
+            <text x="90" y="178" class="svg-detail">配合現有程式</text>
+
+            <rect x="188" y="128" width="164" height="64" rx="6" class="diagram-focus"/>
+            <text x="270" y="154" class="svg-step svg-accent">hook 擋下</text>
+            <text x="270" y="178" class="svg-detail">測試檔不能改</text>
+
+            <rect x="188" y="216" width="164" height="64" rx="6" class="diagram-node"/>
+            <text x="270" y="242" class="svg-step">代理改程式</text>
+            <text x="270" y="266" class="svg-detail">符合原本的規則</text>
+
+            <rect x="8" y="312" width="164" height="64" rx="6" class="diagram-node"/>
+            <text x="90" y="338" class="svg-step">測試通過</text>
+            <text x="90" y="362" class="svg-detail">規則不再被檢查</text>
+
+            <rect x="188" y="312" width="164" height="64" rx="6" class="diagram-node"/>
+            <text x="270" y="338" class="svg-step">測試通過</text>
+            <text x="270" y="362" class="svg-detail">規則仍被檢查</text>
+          </g>
+        </svg>
+        <figcaption class="fine">兩條路徑的結果都是「測試通過」，差別在通過之後測試還檢查不檢查原本的規則。簡報對「鎖定測試」的描述是：人先看過每個測試失敗一次，之後由 hook 擋下對它的任何修改。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看出處與今天的用法，做法會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="降低代理改測試風險的三項做法，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table wide-second">
+            <caption class="sr-only">簡報列出的三項做法、各自的內容、出處與今天建置中的對應</caption>
+            <thead>
+              <tr>
+                <th scope="col">做法</th>
+                <th scope="col">內容</th>
+                <th scope="col">簡報的出處</th>
+                <th scope="col">今天的建置</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">鎖定測試</th>
+                <td>人先看過每個測試失敗一次，之後由 hook 擋下對它的修改</td>
+                <td>Anthropic 的 AI-native SDLC playbook</td>
+                <td>Ed 的紀錄：每項新檢查都先在為它弄壞的程式上失敗一次，再把檔案還原</td>
+              </tr>
+              <tr>
+                <th scope="row">第二位審查者</th>
+                <td>另一個模型在新的工作階段，對照 intent 檢查變更</td>
+                <td>Spotify 的 judge 否決約四分之一的變更</td>
+                <td>每項功能有 Codex 寫的 <code>independent-review.md</code>。cash flow 的獨立審查找到第一位審查者沒找到的 3 個問題</td>
+              </tr>
+              <tr>
+                <th scope="row">重構前的 characterization tests</th>
+                <td>先用測試固定程式現在的行為，再動程式</td>
+                <td>Michael Feathers，《Working Effectively with Legacy Code》（2004）</td>
+                <td><a href="#refactor"><code>refactor</code> 分支先寫 68 項</a>，再分八步重構</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <p class="fine">整理自課程簡報第 6 頁與其備註。備註註明 45% 與 12.5% 讀自系統卡第 98 頁的圖表，較新的 Opus 5.5 系統卡沒有再報告這項測試。<a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">Anthropic 原始指南</a></p>
+    </section>
+
+    <section class="panel" id="lead-agent">
+      <h2>代理做 lead 最難的兩件事</h2>
+      <p>Day 2 的 lead 有兩件最費工的事：開工前找出共用的工作，以及合併。簡報說明這兩件事都可以交給代理，人留在兩個位置：核准分工的清單，以及讀合併後的 diff。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看 Lead 的泳道。</p>
+        <div class="diagram-scroll" role="region" aria-label="代理與 lead 的交接泳道圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Swimlane. Two columns of actors, steps read downward, and the two human checkpoints are the only accents. -->
+          <svg viewBox="0 0 720 704" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lead-title" aria-describedby="lead-desc">
+            <title id="lead-title">代理提案與合併、lead 核准與讀 diff 的交接</title>
+            <desc id="lead-desc">代理讀三份 intent、spec 與程式碼，列出共用的工作。Lead 核准清單，決定哪些重疊留給各功能。代理在 prepare 分支把共用的改動做一次。三位開發者各自建置，完成一項就合併一項。合併時代理解衝突並跑全部檢查，lead 讀 diff 確認兩項變更都還在，再併入 main。</desc>
+            <defs>
+              <marker id="lead-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <g stroke="var(--rule)">
+              <path d="M 20,60 H 700 M 20,692 H 700"/>
+              <path d="M 360,24 V 692"/>
+            </g>
+            <g text-anchor="middle" class="svg-tier">
+              <text x="190" y="43">代理</text>
+              <text x="530" y="43">LEAD</text>
+            </g>
+            <path d="M 20,376 H 700" class="diagram-edge diagram-dashed"/>
+            <rect x="285" y="364" width="320" height="24" class="diagram-mask"/>
+            <text x="445" y="382" text-anchor="middle" class="svg-detail">三位開發者各自建置，完成一項就合併一項</text>
+            <g class="diagram-edge" marker-end="url(#lead-arrow)">
+              <path d="M 310,112 H 522 Q 530,112 530,120 V 176"/>
+              <path d="M 410,208 H 198 Q 190,208 190,216 V 272"/>
+              <path d="M 190,336 V 416"/>
+              <path d="M 310,448 H 522 Q 530,448 530,456 V 512"/>
+              <path d="M 530,576 V 608"/>
+            </g>
+
+            <g text-anchor="middle">
+              <rect x="70" y="80" width="240" height="64" rx="6" class="diagram-node"/>
+              <text x="190" y="106" class="svg-step">列出共用的工作</text>
+              <text x="190" y="128" class="svg-detail">讀三份 <tspan class="svg-mono">intent</tspan> 與程式碼</text>
+
+              <rect x="410" y="176" width="240" height="64" rx="6" class="diagram-focus"/>
+              <text x="530" y="202" class="svg-step svg-accent">核准清單</text>
+              <text x="530" y="224" class="svg-detail">決定哪些重疊留給各功能</text>
+
+              <rect x="70" y="272" width="240" height="64" rx="6" class="diagram-node"/>
+              <text x="190" y="298" class="svg-step">共用的改動做一次</text>
+              <text x="190" y="320" class="svg-detail">在 <tspan class="svg-mono">prepare</tspan> 分支，行為不變</text>
+
+              <rect x="70" y="416" width="240" height="64" rx="6" class="diagram-node"/>
+              <text x="190" y="442" class="svg-step">解衝突，跑全部檢查</text>
+              <text x="190" y="464" class="svg-detail">兩邊新增的內容都保留</text>
+
+              <rect x="410" y="512" width="240" height="64" rx="6" class="diagram-focus"/>
+              <text x="530" y="538" class="svg-step svg-accent">讀 diff</text>
+              <text x="530" y="560" class="svg-detail">確認兩項變更都還在</text>
+
+              <rect x="410" y="608" width="240" height="64" rx="6" class="diagram-node"/>
+              <text x="530" y="634" class="svg-step">併入 main</text>
+              <text x="530" y="656" class="svg-detail svg-mono">git merge --no-ff</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">虛線以上是開工前，虛線以下每合併一個分支重複一次。兩個強調的節點是人的工作：課程指南的說法是，由人核准計畫，並在每次合併檢查兩邊的變更都保留下來。提交也由人執行：講義的 24 段提示詞中，有 15 段以「Leave the commits to me」交代這件事。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看已知的失敗與限制方式，工作會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="分工與合併的代理步驟對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table wide-second">
+            <caption class="sr-only">簡報對分工與合併兩件工作列出的代理步驟、已知的失敗與限制方式</caption>
+            <thead>
+              <tr>
+                <th scope="col">工作</th>
+                <th scope="col">代理的四步</th>
+                <th scope="col">簡報列出的失敗</th>
+                <th scope="col">限制方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">分工</th>
+                <td>讀 intents。找出要先做的共用程式。找出相依關係。提出可以平行的工作</td>
+                <td>重疊的變更會失敗。一項基準測試中，分開工作的代理解出 16% 互相衝突的任務，單一代理解出 62%</td>
+                <td>共用的變更先做</td>
+              </tr>
+              <tr>
+                <th scope="row">合併</th>
+                <td>讀兩邊的 intent。解每個衝突並保留兩邊的變更。對合併後的程式跑每一項檢查。修正失敗並重跑</td>
+                <td>代理留下衝突的其中一邊，另一邊的變更沒有任何提示就消失</td>
+                <td>Lead 讀 diff</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看內容，來源會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="簡報引用的業界做法，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">簡報第 7、8 頁引用的業界做法與研究</caption>
+            <thead>
+              <tr>
+                <th scope="col">來源</th>
+                <th scope="col">用在</th>
+                <th scope="col">簡報引用的內容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">AWS AI-DLC v2</th>
+                <td>分工</td>
+                <td>代理提出 units，人核准計畫。計畫列出「Parallel development opportunities」</td>
+              </tr>
+              <tr>
+                <th scope="row">GitHub Spec Kit</th>
+                <td>分工</td>
+                <td>可以平行的任務標上 <code>[P]</code>。foundation 階段「MUST be complete before ANY user story」</td>
+              </tr>
+              <tr>
+                <th scope="row">OpenAI 的指南</th>
+                <td>分工</td>
+                <td>代理「break the work into subcomponents」。排序之類的決策「remain human-led」</td>
+              </tr>
+              <tr>
+                <th scope="row">ParallACT</th>
+                <td>分工</td>
+                <td>上表 16% 與 62% 的出處。備註記載對象是 Claude Code 搭配 Claude Opus 4.8</td>
+              </tr>
+              <tr>
+                <th scope="row">GitHub Copilot 的 Agent Merge</th>
+                <td>合併</td>
+                <td>修正 pull request 上的衝突與失敗的檢查。「does not remove the need for human review」</td>
+              </tr>
+              <tr>
+                <th scope="row">Anthropic</th>
+                <td>合併</td>
+                <td>Claude 通常修好 Anthropic 自家程式的合併衝突，「faster than humans can even identify them」</td>
+              </tr>
+              <tr>
+                <th scope="row">Merge-Bench</th>
+                <td>合併</td>
+                <td>2026 年的研究，7,938 個真實衝突。去年的頂尖模型在不執行測試的情況下，約一半與開發者的修法相符</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">簡報備註另外記了兩項保留：沒有找到任何具名的公司由 lead 用代理把一項功能拆給多位開發者；合併是否該交給另一個代理也有不同意見，Cursor 取消了它的 integrator 角色。</figcaption>
+      </figure>
+      <p class="fine">整理自課程簡報第 7、8 頁與其備註，以及 <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-3-large-codebases-security-testing">Week 2 課程指南的 Day 3</a>。合併的判斷流程圖在 <a href="week2day2.html#merge">Day 2 筆記</a>。</p>
+    </section>
+
+    <section class="panel" id="prepare">
+      <h2>先準備 main</h2>
+      <p>和 <a href="week2day2.html#prepare">Day 2</a> 一樣由 lead 先動手，今天多了一個步驟。Lead 先請代理讀三份 intent、<code>docs/spec.md</code> 與程式碼，列出兩項以上功能都會新增或修改的共用程式，並註明先不要改。Lead 讀過清單、回答代理提出的問題後，才請它在 <code>prepare</code> 分支一次做完。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看內容，項目會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="Prepare 第一筆提交的共用項目，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">Ed 的 Prepare 第一筆提交做的 11 項共用改動</caption>
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col">Prepare 先做好的內容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">匯入方向</th><td>後來的區域可以匯入 CRM 與 products 的資料表，反方向不行，後來的區域之間也不互相匯入。版面測試檢查這條規則</td></tr>
+              <tr><th scope="row">區域清單</th><td><code>main.py</code> 有一份區域清單，新區域加一筆就接上路由、欄位訊息與搜尋</td></tr>
+              <tr><th scope="row">被引用的紀錄</th><td>區域宣告自己哪些欄位引用 deal 或 organization。刪除被引用的紀錄會被拒絕，並列出引用它的項目</td></tr>
+              <tr><th scope="row">面板與區塊</th><td><code>App.tsx</code> 把後來區域的面板交給 deal 與 organization 頁面，把區塊交給 dashboard，清單目前是空的</td></tr>
+              <tr><th scope="row">上方列</th><td>視窗寬度低於 1536px 時連結不顯示圖示，讓九個連結在 1280px 以上都排得下</td></tr>
+              <tr><th scope="row">文件編號</th><td>quote 與 invoice 的編號共用 <code>number_counters</code> 資料表與 <code>take_number</code></td></tr>
+              <tr><th scope="row">稅額與合計</th><td>後端的 <code>company/tax.py</code> 與前端的 <code>company/tax.ts</code>，共用同一份測試案例</td></tr>
+              <tr><th scope="row">seed 與 empty</th><td>清空時從資料表定義取得所有資料表，新區域的資料表不必另外列出</td></tr>
+              <tr><th scope="row">下載</th><td><code>lib/api.ts</code> 的 <code>download()</code>，供 PDF 使用</td></tr>
+              <tr><th scope="row">圖表</th><td>tooltip、座標軸文字與 12 個月的計算移到共用位置</td></tr>
+              <tr><th scope="row">狀態標籤</th><td><code>visual-design.md</code> 先約定每種文件狀態的標籤樣式</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">第一筆 Prepare 提交 <code>c96044e</code> 改動 67 個檔案。完成時 <code>npm run check</code> 通過 3,800 項測試，耗時 4 分 28 秒。內容摘自 Ed 的 <code>docs/STATUS.md</code>。</figcaption>
+      </figure>
+      <p class="callout">有兩處重疊刻意留給功能自己做：quotes 與 invoices 各自產生 PDF，invoices 與 bills 各自在 dashboard 加一個 Money 區塊。合併之後才由 <a href="#refactor">重構</a>與 <a href="#five">Money 區塊的整合</a>處理。</p>
+
+      <div class="block" id="prepare-turns">
+        <h3>測試一次最多兩組</h3>
+        <p>今天有三個、之後有四個代理在同一台電腦工作，每個代理完成一段工作就執行 <code>npm run check</code> 或 <code>check:quick</code>。Ed 的紀錄是：三組同時執行時，每組分到 2 個 worker，再加上三組單元測試，在 10 核的 Mac 上出現測試逾時。第二筆 Prepare 提交讓測試輪流。</p>
+        <figure class="diagram step-diagram">
+          <!-- Diagram Design: fan-in queue pattern. Three sources, two turns as the one bottleneck, one waiting run, one outcome. -->
+          <svg viewBox="0 0 360 328" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="turns-title" aria-describedby="turns-desc">
+            <title id="turns-title">三組測試同時開始，兩個名額輪流</title>
+            <desc id="turns-desc">三組 npm run check 同時開始。名額只有兩個，對應埠 24113 與 24114。第 1 組與第 2 組立刻取得名額。第 3 組排隊等待 7 分 01 秒，名額空出後才執行。三組都通過 3,806 項測試，總耗時分別是 6 分 36 秒、7 分 01 秒與 10 分 59 秒。</desc>
+            <defs>
+              <marker id="turns-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <text x="8" y="26" class="svg-step">三組 <tspan class="svg-mono">npm run check</tspan> 同時開始</text>
+            <rect x="8" y="116" width="232" height="96" rx="6" class="diagram-focus"/>
+            <g class="diagram-edge" marker-end="url(#turns-arrow)">
+              <path d="M 60,88 V 160"/>
+              <path d="M 180,88 V 160"/>
+              <path d="M 300,88 V 124" class="diagram-dashed"/>
+              <path d="M 248,180 H 226"/>
+              <path d="M 60,200 V 244"/>
+              <path d="M 180,200 V 244"/>
+            </g>
+            <g text-anchor="middle">
+              <rect x="8" y="40" width="104" height="48" rx="6" class="diagram-node"/>
+              <rect x="128" y="40" width="104" height="48" rx="6" class="diagram-node"/>
+              <rect x="248" y="40" width="104" height="48" rx="6" class="diagram-node"/>
+              <text x="60" y="70" class="svg-label">第 1 組</text>
+              <text x="180" y="70" class="svg-label">第 2 組</text>
+              <text x="300" y="70" class="svg-label">第 3 組</text>
+
+              <text x="120" y="142" class="svg-detail svg-accent svg-strong">2 個名額</text>
+              <rect x="14" y="160" width="92" height="40" rx="4" class="diagram-node"/>
+              <rect x="134" y="160" width="92" height="40" rx="4" class="diagram-node"/>
+              <text x="60" y="186" class="svg-detail">埠 <tspan class="svg-mono">24113</tspan></text>
+              <text x="180" y="186" class="svg-detail">埠 <tspan class="svg-mono">24114</tspan></text>
+
+              <rect x="248" y="124" width="104" height="88" rx="6" class="diagram-waiting"/>
+              <text x="300" y="160" class="svg-label">排隊等待</text>
+              <text x="300" y="188" class="svg-detail">7 分 01 秒</text>
+
+              <rect x="8" y="244" width="344" height="76" rx="6" class="diagram-node"/>
+              <text x="180" y="272" class="svg-step">三組都通過 3,806 項測試</text>
+              <text x="180" y="300" class="svg-detail">6 分 36 秒 · 7 分 01 秒 · 10 分 59 秒</text>
+            </g>
+          </svg>
+          <figcaption class="fine">一組測試在開始檢查前先取得一個名額，持有到它的端對端測試結束。取得的方式是監聽名額的埠。等待中的那一組會印出等待的原因，輪到時印出等了多久。圖中的數字是 Ed 在三個新的 worktree 同時啟動 <code>npm run check</code> 的驗證結果。</figcaption>
+        </figure>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看耗時，組別會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="三組測試同時執行的結果，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">Ed 同時啟動三組 npm run check 的等待時間、worker 數與耗時</caption>
+              <thead>
+                <tr>
+                  <th scope="col">組別</th>
+                  <th scope="col">等待名額</th>
+                  <th scope="col">worker</th>
+                  <th scope="col">端對端測試</th>
+                  <th scope="col">總耗時</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">前兩組</th>
+                  <td>沒有等待</td>
+                  <td>各 3 個</td>
+                  <td>4 分 42 秒、4 分 44 秒</td>
+                  <td>6 分 36 秒、7 分 01 秒</td>
+                </tr>
+                <tr>
+                  <th scope="row">第三組</th>
+                  <td>7 分 01 秒</td>
+                  <td>6 個</td>
+                  <td>2 分 24 秒</td>
+                  <td>10 分 59 秒</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+        <p>名額數量由 <code>scripts/test-plan.mjs</code> 的 <code>TURNS</code> 設定，值是 2。排隊依開始等待的時間先到先服務。Stop hook 的 <code>check:quick</code> 可能排在兩組 <code>npm run check</code> 後面，所以 <code>.claude/settings.json</code> 把它的時限從 Claude Code 預設的 10 分鐘改成 30 分鐘。課程指南記載，五個代理同時工作時，Stop hook 的 <code>check:quick</code> 可能要等好幾分鐘。</p>
+        <p class="fine">講義的說明：真實的團隊裡每位開發者有自己的電腦，沒有人需要等別人的測試。這裡是一個人在一台電腦上扮演整個團隊。第二筆 Prepare 提交 <code>0c84867</code> 改動 11 個檔案。</p>
+      </div>
+    </section>
+
+    <section class="panel" id="merge">
+      <h2>合併三項功能</h2>
+      <p>三個分支依完成的順序合併，沒有人需要等。Ed 的建置順序是 bills、quotes、invoices。第一次合併前先在 <code>main</code> 打上 <code>before-erp</code> 標籤，之後的合併審查用它當比對的起點。第二、第三個分支要先執行 <code>git merge main</code> 跟上，解完衝突並通過檢查才併入。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看第三次合併。</p>
+        <div class="diagram-scroll" role="region" aria-label="三個分支的合併順序圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Git graph. Four lanes with main on top, connectors run under the commits, and the two merges of main into a branch are focal. -->
+          <svg viewBox="0 0 720 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="merge-git-title" aria-describedby="merge-git-desc">
+            <title id="merge-git-title">bills、quotes、invoices 的分支與合併順序</title>
+            <desc id="merge-git-desc">三個分支都從準備好的 main 開出，main 在第一次合併前打上 before-erp 標籤。bills 先併入 main，沒有衝突。quotes 把 main 併進自己的分支，Git 停在 33 個衝突，解完後併入 main。invoices 把 main 併進自己的分支，Git 停在 43 個衝突，解完後又修正一個偶發失敗的測試，最後併入 main。</desc>
+            <g class="diagram-edge">
+              <path d="M 184,96 H 696"/>
+              <path d="M 184,96 V 304 Q 184,312 192,312 H 672 Q 680,312 680,304 V 96"/>
+              <path d="M 184,168 H 352 Q 360,168 360,160 V 96"/>
+              <path d="M 184,240 H 480 Q 488,240 488,232 V 96"/>
+              <path d="M 184,64 V 88"/>
+            </g>
+            <g class="diagram-edge diagram-return">
+              <path d="M 424,96 V 240"/>
+              <path d="M 552,96 V 312"/>
+            </g>
+
+            <circle cx="184" cy="96" r="8" class="graph-commit"/>
+            <circle cx="360" cy="96" r="12" class="graph-merge-ring"/>
+            <circle cx="360" cy="96" r="6" class="graph-commit"/>
+            <circle cx="488" cy="96" r="12" class="graph-merge-ring"/>
+            <circle cx="488" cy="96" r="6" class="graph-commit"/>
+            <circle cx="680" cy="96" r="12" class="graph-merge-ring"/>
+            <circle cx="680" cy="96" r="6" class="graph-commit"/>
+
+            <circle cx="248" cy="168" r="8" class="graph-commit"/>
+            <circle cx="296" cy="168" r="8" class="graph-commit"/>
+
+            <circle cx="248" cy="240" r="8" class="graph-commit"/>
+            <circle cx="296" cy="240" r="8" class="graph-commit"/>
+            <circle cx="424" cy="240" r="12" class="graph-focus-ring"/>
+            <circle cx="424" cy="240" r="6" fill="var(--diagram-accent)"/>
+
+            <circle cx="248" cy="312" r="8" class="graph-commit"/>
+            <circle cx="296" cy="312" r="8" class="graph-commit"/>
+            <circle cx="552" cy="312" r="12" class="graph-focus-ring"/>
+            <circle cx="552" cy="312" r="6" fill="var(--diagram-accent)"/>
+            <circle cx="616" cy="312" r="8" class="graph-commit"/>
+
+            <rect x="128" y="36" width="112" height="28" rx="2" class="diagram-node"/>
+            <text x="184" y="55" text-anchor="middle" class="svg-detail svg-mono">before-erp</text>
+
+            <text x="16" y="102" class="svg-label svg-mono">main</text>
+            <text x="16" y="164" class="svg-label svg-mono">bills</text>
+            <text x="16" y="186" class="svg-detail">7 筆提交</text>
+            <text x="16" y="236" class="svg-label svg-mono">quotes</text>
+            <text x="16" y="258" class="svg-detail">7 筆提交</text>
+            <text x="16" y="308" class="svg-label svg-mono">invoices</text>
+            <text x="16" y="330" class="svg-detail">7 筆提交</text>
+
+            <g text-anchor="middle">
+              <text x="360" y="70" class="svg-detail">併入 <tspan class="svg-mono">bills</tspan></text>
+              <text x="488" y="70" class="svg-detail">併入 <tspan class="svg-mono">quotes</tspan></text>
+              <text x="424" y="274" class="svg-detail svg-accent"><tspan class="svg-mono">git merge main</tspan> · 33 個衝突</text>
+              <text x="552" y="346" class="svg-detail svg-accent"><tspan class="svg-mono">git merge main</tspan> · 43 個衝突</text>
+              <text x="616" y="290" class="svg-detail">Fix：偶發失敗</text>
+            </g>
+            <text x="704" y="70" text-anchor="end" class="svg-detail">併入 <tspan class="svg-mono">invoices</tspan></text>
+          </svg>
+        </div>
+        <figcaption class="fine">圓點是提交，外加一圈的是合併提交。每個分支各有 7 筆提交，圖上只畫兩個圓點示意。強調的兩筆是後兩個分支執行 <code>git merge main</code> 的合併提交。bills 最先合併，<code>main</code> 還沒有別人的變更，所以沒有衝突。<code>Fix</code> 是合併後才發現的<a href="#flaky">偶發失敗</a>，在 invoices 併入前修正。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看隱藏的衝突與行數，順序會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="三次合併的衝突與行數，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">Ed 三次合併各自的 Git 衝突數、解衝突耗時、Git 沒有標出的問題與併入後 main 的行數</caption>
+            <thead>
+              <tr>
+                <th scope="col">順序</th>
+                <th scope="col">Git 衝突</th>
+                <th scope="col">代理解衝突</th>
+                <th scope="col">Git 沒有標出的問題</th>
+                <th scope="col">併入後 <code>main</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1 · <code>bills</code></th>
+                <td>0</td>
+                <td>不需要</td>
+                <td>無，它最先合併</td>
+                <td>41,026 行</td>
+              </tr>
+              <tr>
+                <th scope="row">2 · <code>quotes</code></th>
+                <td>33<span class="stage-detail">其中 17 個是文件</span></td>
+                <td>29 分鐘</td>
+                <td>兩個 <code>0007</code> migration。合併後的共用表格元件超過 ESLint 的複雜度上限（16，上限 15）。上方列的測試還預期七個區塊</td>
+                <td>48,293 行</td>
+              </tr>
+              <tr>
+                <th scope="row">3 · <code>invoices</code></th>
+                <td>43<span class="stage-detail">其中 18 個是文件</span></td>
+                <td>46 分鐘</td>
+                <td>migration 編號再次相撞。兩個同名、同 id 的 Money 區塊。計算區塊數與 Tab 次數的測試、找到兩個符合項目的端對端檢查、預期舊數字的 seed 測試</td>
+                <td>59,474 行</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">第一次合併前 <code>main</code> 是 35,072 行。簡報的說明：這些問題都由負責合併的代理解決。</figcaption>
+      </figure>
+      <dl class="terms">
+        <div><dt>衝突的組成</dt><dd>約一半是文件：<code>STATUS.md</code>、<code>spec.md</code> 與區域規格。其餘多半是 Prepare 設好、讓每項功能把自己加進去的清單（<code>main.py</code>、<code>cli.py</code>、<code>App.tsx</code>），以及列出每個頁面或路由的測試。</dd></div>
+        <div><dt>migration 重新編號</dt><dd>每項功能開工時都把自己的 migration 接在 <code>main</code> 當時最後一個之後。Git 不會回報衝突，合併後卻有兩個同號。結果是 bills 保留 <code>0007</code>，quotes 改為 <code>0008</code>，invoices 改為 <code>0009</code> 與 <code>0010</code>。</dd></div>
+        <div><dt>合併後的檢查</dt><dd>每次合併後執行 <code>npm run check:quick</code>，Git 沒有標出的問題在這一步出現。通過後再執行 <code>npm run check</code>，才併入 <code>main</code>。</dd></div>
+      </dl>
+      <p class="fine">整理自課程簡報第 11 頁與其備註、<a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-3-large-codebases-security-testing">Week 2 課程指南的 Day 3</a>，以及 Ed 的 <code>docs/STATUS.md</code>「Quotes: merged with main」與「Invoices: merged with main」。</p>
+    </section>
+
+    <section class="panel" id="flaky">
+      <h2>只偶爾失敗的測試</h2>
+      <p>第三次合併後，<code>npm run check:quick</code> 通過，幾分鐘後 <code>npm run check</code> 卻有一項前端測試失敗，訊息是 <code>expected '8.875' to be '8.5'</code>。同一項測試單獨執行 15 次，15 次都通過。講義的立場是：只偶爾失敗的測試仍然是要找出來的 bug。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看設定頁與查詢快取。</p>
+        <div class="diagram-scroll" role="region" aria-label="設定表單在儲存後短暫回到舊值的時序圖，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Sequence. Four lifelines, time flows down, and the stale field value plus the read that catches it are the two accents. -->
+          <svg viewBox="0 0 720 548" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="race-title" aria-describedby="race-desc">
+            <title id="race-title">儲存之後，設定表單短暫回到舊的稅率</title>
+            <desc id="race-desc">測試按下儲存，稅率是 8.5。表單把儲存的回覆寫入查詢快取，並把欄位重設為 8.5。此時設定頁還沒收到通知，傳給表單的 prop 仍是舊的 8.875，表單沒有輸入中的內容，就用 prop 重填，欄位回到 8.875。測試在這時讀稅率欄，讀到 8.875，預期是 8.5，於是失敗。查詢快取稍後才通知設定頁，設定頁把 prop 更新為 8.5，欄位才顯示 8.5。</desc>
+            <defs>
+              <marker id="race-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+              <marker id="race-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+              </marker>
+              <marker id="race-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
+              </marker>
+            </defs>
+            <g class="seq-lifeline">
+              <path d="M 120,68 V 532 M 300,68 V 532 M 480,68 V 532 M 640,68 V 532"/>
+            </g>
+            <rect x="296" y="100" width="8" height="408" class="seq-activation"/>
+            <g class="diagram-edge" marker-end="url(#race-arrow)">
+              <path d="M 120,100 H 296"/>
+              <path d="M 304,144 H 640"/>
+              <path d="M 480,236 H 304"/>
+              <path d="M 120,328 H 296"/>
+              <path d="M 480,460 H 304"/>
+            </g>
+            <path d="M 296,368 H 120" class="diagram-edge diagram-return diagram-dashed" marker-end="url(#race-accent)"/>
+            <path d="M 640,416 H 480" class="diagram-edge diagram-dashed" marker-end="url(#race-open)"/>
+
+            <g text-anchor="middle">
+              <rect x="56" y="12" width="128" height="56" rx="6" class="diagram-node"/>
+              <text x="120" y="36" class="svg-step">測試</text>
+              <text x="120" y="58" class="svg-detail svg-mono">Vitest</text>
+              <rect x="228" y="12" width="144" height="56" rx="6" class="diagram-node"/>
+              <text x="300" y="36" class="svg-step">設定表單</text>
+              <text x="300" y="58" class="svg-detail svg-mono">SettingsForm</text>
+              <rect x="408" y="12" width="144" height="56" rx="6" class="diagram-node"/>
+              <text x="480" y="36" class="svg-step">設定頁</text>
+              <text x="480" y="58" class="svg-detail svg-mono">SettingsPage</text>
+              <rect x="564" y="12" width="152" height="56" rx="6" class="diagram-node"/>
+              <text x="640" y="36" class="svg-step">查詢快取</text>
+              <text x="640" y="58" class="svg-detail svg-mono">TanStack Query</text>
+
+              <text x="208" y="92" class="svg-detail">按下儲存，稅率 8.5</text>
+              <text x="392" y="136" class="svg-detail">回覆寫入快取</text>
+              <rect x="224" y="164" width="152" height="28" rx="4" class="diagram-node"/>
+              <text x="300" y="183" class="svg-detail">欄位重設為 8.5</text>
+
+              <text x="392" y="228" class="svg-detail"><tspan class="svg-mono">prop</tspan> 還是舊的 8.875</text>
+              <rect x="224" y="256" width="152" height="28" rx="4" class="diagram-focus"/>
+              <text x="300" y="275" class="svg-detail svg-accent svg-strong">欄位回到 8.875</text>
+
+              <text x="208" y="320" class="svg-detail">讀稅率欄</text>
+              <text x="208" y="360" class="svg-detail svg-accent">8.875，預期 8.5</text>
+
+              <text x="560" y="408" class="svg-detail">稍後才通知頁面</text>
+              <text x="392" y="452" class="svg-detail"><tspan class="svg-mono">prop</tspan> 更新為 8.5</text>
+              <rect x="224" y="480" width="152" height="28" rx="4" class="diagram-node"/>
+              <text x="300" y="499" class="svg-detail">欄位顯示 8.5</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">時間由上往下。實線是呼叫，虛線是回傳，空心箭頭是非同步的通知。表單原本的規則是「沒有輸入中的內容時，就用 <code>prop</code> 填值」。儲存的回覆先到表單，TanStack Query 用 <code>setTimeout(0)</code> 通知設定頁，中間這一段 <code>prop</code> 還是儲存前的設定。測試的檢查落在這一段才會失敗。Ed 的紀錄指出，瀏覽器裡的重新讀取要經過網路，頁面通常來得及先收到通知，所以人很少看得到。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看數字，項目會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="偶發失敗的證據與修正，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">Ed 的建置中，代理為這個偶發失敗提出的證據、修正與測試結果</caption>
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col">Ed 的紀錄</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">單獨執行</th><td>15 次通過 15 次</td></tr>
+              <tr><th scope="row">追蹤 301 次執行</th><td>欄位每一次都回到 8.875。測試失敗 20 次：電腦閒置時 18 次，每個核心都忙時 2 次</td></tr>
+              <tr><th scope="row">修正</th><td>表單只在較新的設定送達時才採用，不再因為沒有輸入中的內容就重填。提交 <code>2925a77</code> 改動 5 個檔案</td></tr>
+              <tr><th scope="row">新的測試</th><td>延後 TanStack Query 的通知，並記錄稅率欄出現過的每個值。修正前 50 次失敗 50 次，修正後 50 次通過 50 次</td></tr>
+              <tr><th scope="row">原本失敗的測試</th><td>修正後 301 次通過 301 次，每個核心都忙時也一樣</td></tr>
+              <tr><th scope="row">還沒檢查的地方</th><td>quote 的表單用同樣的方式從 <code>prop</code> 填值，可能有相同的問題，當時還沒有測試檢查</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <p>講義的提示詞先描述看到的現象：哪一項測試、錯誤訊息、<code>check:quick</code> 剛通過、單獨執行 15 次都通過。接著要求四件事，順序如下。講義提醒，在讓代理修正之前，先讀它提出的證據。</p>
+      <ol class="plain-steps">
+        <li>找出根本原因。</li>
+        <li>修正任何東西之前，先給證據。</li>
+        <li>寫一個沒有這項修正就會失敗的測試。</li>
+        <li>修正，然後執行 <code>npm run check</code>。</li>
+      </ol>
+      <p class="fine">課程指南補充：學員自己的建置可能以別的方式失敗，或完全不失敗。把提示詞開頭的現象換成自己看到的即可。<a href="#build-flaky">提示詞全文</a> · 整理自 Ed 的 <code>docs/STATUS.md</code>「Invoices: the settings form went back to the old values after a save」。</p>
+    </section>
+
+    <section class="panel" id="five">
+      <h2>五項同時進行</h2>
+      <p>三項功能進入 <code>main</code> 之後，五項工作並行。Lead 在 <code>accountable</code> 資料夾的 <code>money</code> 分支整合 Money 區塊，四位開發者各用一個 worktree。四項都從合併後的 <code>main</code> 開出，只有 cash flow 的 Build 有先後限制。</p>
+      <figure class="diagram diagram-wide">
+        <p class="diagram-hint">向右捲動查看 cash flow 的 Build 與最後的合併。</p>
+        <div class="diagram-scroll" role="region" aria-label="五項並行工作的時間軸，可橫向捲動" tabindex="0">
+          <!-- Diagram Design: Gantt, detail of the overview's last bar. One dependency connector is essential here, so it and the bar it gates are the two accents. -->
+          <svg viewBox="0 0 720 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="five-title" aria-describedby="five-desc">
+            <title id="five-title">五項並行工作的提交時間與一項相依</title>
+            <desc id="five-desc">橫軸延續第一張時間軸，從 11:21 的 week2day3-merged 到 16:07 的 week2day3-end。money 在 12:09 併入。cash-flow 先寫文件到 12:20，在 13:03 把含有 Money 區塊的 main 併進來，之後 Build、Test、Deploy 到 15:42，16:07 併入。sample-story 在 12:23 併入，review 在 13:31 併入，refactor 在 13:52 併入。</desc>
+            <defs>
+              <marker id="five-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--diagram-accent)"/>
+              </marker>
+            </defs>
+            <g class="diagram-axis">
+              <path d="M 192,360 H 704"/>
+              <path d="M 192,360 v 6 M 288,360 v 6 M 384,360 v 6 M 480,360 v 6 M 576,360 v 6 M 672,360 v 6"/>
+            </g>
+            <g class="gantt-milestone">
+              <path d="M 225.6,72 V 344"/>
+              <path d="M 683.2,72 V 344"/>
+            </g>
+            <g class="diagram-edge diagram-dashed">
+              <path d="M 320,152 H 388.8"/>
+              <path d="M 643.2,152 H 683.2"/>
+              <path d="M 292.8,208 H 324.8"/>
+              <path d="M 396.8,264 H 433.6"/>
+              <path d="M 411.2,320 H 467.2"/>
+            </g>
+            <path d="M 302.4,108 V 116 Q 302.4,124 310.4,124 H 380.8 Q 388.8,124 388.8,132 V 140"
+                  class="diagram-edge diagram-return" marker-end="url(#five-accent)"/>
+            <rect x="225.6" y="84" width="76.8" height="24" rx="4" class="gantt-bar"/>
+            <rect x="225.6" y="140" width="94.4" height="24" rx="4" class="gantt-bar"/>
+            <rect x="388.8" y="140" width="254.4" height="24" rx="4" class="gantt-focus"/>
+            <rect x="225.6" y="196" width="67.2" height="24" rx="4" class="gantt-bar"/>
+            <rect x="225.6" y="252" width="171.2" height="24" rx="4" class="gantt-bar"/>
+            <rect x="225.6" y="308" width="185.6" height="24" rx="4" class="gantt-bar"/>
+            <circle cx="324.8" cy="208" r="5" class="graph-commit"/>
+            <circle cx="433.6" cy="264" r="5" class="graph-commit"/>
+            <circle cx="467.2" cy="320" r="5" class="graph-commit"/>
+            <circle cx="683.2" cy="152" r="5" class="graph-commit"/>
+
+            <text x="16" y="92" class="svg-row">money</text>
+            <text x="16" y="113" class="svg-detail">lead · Money 區塊</text>
+            <text x="16" y="148" class="svg-row">cash-flow</text>
+            <text x="16" y="169" class="svg-detail">新功能 · 六個階段</text>
+            <text x="16" y="204" class="svg-row">sample-story</text>
+            <text x="16" y="225" class="svg-detail">範例資料</text>
+            <text x="16" y="260" class="svg-row">review</text>
+            <text x="16" y="281" class="svg-detail">三項一起審查</text>
+            <text x="16" y="316" class="svg-row">refactor</text>
+            <text x="16" y="337" class="svg-detail">合併重複的程式</text>
+
+            <text x="232" y="32" class="svg-detail"><tspan class="svg-mono">week2day3-merged</tspan> · 11:21</text>
+            <text x="704" y="32" text-anchor="end" class="svg-detail"><tspan class="svg-mono">week2day3-end</tspan> · 16:07</text>
+            <text x="232" y="58" class="svg-detail svg-accent">cash flow 的 Build 要用到併入後的 Money 區塊</text>
+
+            <text x="312" y="102" class="svg-detail">12:09 併入</text>
+            <text x="233" y="158" class="svg-detail">寫文件</text>
+            <text x="516" y="158" text-anchor="middle" class="svg-detail svg-accent svg-strong">Build → Test → Deploy</text>
+            <text x="676" y="186" text-anchor="end" class="svg-detail">16:07 併入</text>
+            <text x="334" y="214" class="svg-detail">12:23 併入</text>
+            <text x="233" y="270" class="svg-detail">審查合併後的三項</text>
+            <text x="443" y="270" class="svg-detail">13:31 併入</text>
+            <text x="233" y="326" class="svg-detail">先寫測試，再重構</text>
+            <text x="477" y="326" class="svg-detail">13:52 併入</text>
+
+            <g text-anchor="middle" class="svg-detail">
+              <text x="192" y="388">11</text>
+              <text x="288" y="388">12</text>
+              <text x="384" y="388">13</text>
+              <text x="480" y="388">14</text>
+              <text x="576" y="388">15</text>
+              <text x="672" y="388">16 小時</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="fine">橫軸與<a href="#overview">第一張時間軸</a>相同，從第一筆 Prepare 提交起算。長條畫到分支自己的最後一筆提交，虛線之後的圓點是併入 <code>main</code> 的時點。cash flow 的 Plan、Design 與 <code>plan.md</code> 只寫文件，可以和 Money 區塊同時進行。它在 13:03 執行 <code>git merge main</code> 取得 12:09 併入的 Money 區塊，Build 的提交在 14:26。</figcaption>
+      </figure>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看內容與衝突數，工作會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="五項並行工作對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">五項並行工作的分支、資料夾、內容與併入前合併 main 時的衝突數</caption>
+            <thead>
+              <tr>
+                <th scope="col">分支</th>
+                <th scope="col">資料夾</th>
+                <th scope="col">內容</th>
+                <th scope="col">合併 <code>main</code> 時的衝突</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>money</code></th>
+                <td><code>accountable</code></td>
+                <td>invoices 與 bills 各加的兩列改成一個區塊：客戶欠我們的在左，我們欠供應商的在右。沒有改後端</td>
+                <td>無</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>sample-story</code></th>
+                <td><code>accountable-sample-story</code></td>
+                <td>最近三個月成交的 deal，其已接受的 quote 與 invoice 使用同一組明細。代理用腳本檢查 800 個日期的範例資料</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>review</code></th>
+                <td><code>accountable-review</code></td>
+                <td>審查從 <code>before-erp</code> 到分支的變更，修正不屬於重複程式的 Important 發現</td>
+                <td>10</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>refactor</code></th>
+                <td><code>accountable-refactor</code></td>
+                <td>先寫 characterization tests，再讓 quotes 與 invoices 共用明細、合計與 PDF 的程式</td>
+                <td>5</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>cash-flow</code></th>
+                <td><code>accountable-cash-flow</code></td>
+                <td>新功能，走完六個階段：過去 12 個月的收支與現金餘額，加上 3 個月的預測</td>
+                <td>14<span class="stage-detail">其中 6 個在程式</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">衝突數取自簡報第 14 頁的備註。越晚合併的分支，<code>main</code> 累積的變更越多。課程指南記載，<code>docs/STATUS.md</code>、<code>docs/spec.md</code> 與各功能碰過的區域檔在每次合併都會衝突。</figcaption>
+      </figure>
+
+      <div class="block" id="review-together">
+        <h3>三項一起審查</h3>
+        <p>每項功能在自己的分支都通過了審查，那些審查只看單一功能。合併後由 <code>reviewer</code> subagent 在新的工作階段審查三項的變更，重點是做同一件事兩次的程式，以及三項功能交會處的 bug。Ed 的紀錄是 reviewer 執行了四次：後端、前端、合併與共用檔案，以及前三次沒讀到的檔案。</p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看例子，類別會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="合併審查的發現，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">三項功能合併後的審查發現，依類別列出數量與簡報舉的例子</caption>
+              <thead>
+                <tr>
+                  <th scope="col">類別</th>
+                  <th scope="col">數量</th>
+                  <th scope="col">簡報舉的三個例子</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">功能交會處的問題</th>
+                  <td>9</td>
+                  <td>quote 與 invoice 可能拿到同一個編號。quotes 的一項修正沒有到 invoices。quote 接受的文字，它的 invoice 會拒絕</td>
+                </tr>
+                <tr>
+                  <th scope="row">同一件事做了兩次</th>
+                  <td>6</td>
+                  <td>兩套 PDF 函式庫，各有自己的版面。兩種預覽的排版方式。金額格式化寫在三個地方</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+        <p>第二個例子的成因是時間：quotes 分支修正 Draft 標籤時，invoices 分支已經開工，沒有拿到這項修正。Ed 的 <code>docs/STATUS.md</code> 記錄 <code>review</code> 分支修正了 5 項，另有 6 項查過後維持原狀並寫明理由。重複的程式交給重構。</p>
+      </div>
+
+      <div class="block" id="refactor">
+        <h3>重構前先寫 characterization tests</h3>
+        <p>quotes 與 invoices 各自寫了明細、合計與 PDF 的程式，用的是兩套 PDF 函式庫。重構的提示詞限定範圍：保留 invoices 使用的函式庫，資料庫、API 路由與頁面行為都不變，分小步驟進行，每一步之後執行 characterization tests。</p>
+        <figure class="diagram step-diagram">
+          <!-- Diagram Design: Steps. One vertical rail, four stations, and the agreement on which tests will change is the single focal station. -->
+          <svg viewBox="0 0 360 408" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="refactor-title" aria-describedby="refactor-desc">
+            <title id="refactor-title">從 characterization tests 到重構完成的四個步驟</title>
+            <desc id="refactor-desc">第一步寫 68 項 characterization tests，只修改測試檔，記錄每份 PDF 的文字。第二步在動程式之前確認：代理先問哪些測試會變，5 項重新記錄，63 項不動。第三步分八個小步驟，每一步後執行 68 項測試。結果是 63 項未修改且全部通過，invoice 的 PDF 逐位元組相同，fpdf2 移除，只用 ReportLab。</desc>
+            <path d="M 24,24 V 312" class="diagram-edge"/>
+            <rect x="8" y="8" width="32" height="32" rx="4" class="diagram-node"/>
+            <rect x="8" y="112" width="32" height="32" rx="4" class="diagram-focus"/>
+            <rect x="8" y="216" width="32" height="32" rx="4" class="diagram-node"/>
+            <rect x="8" y="296" width="32" height="32" rx="4" class="diagram-node"/>
+            <g text-anchor="middle" class="svg-mono">
+              <text x="24" y="30" class="svg-detail">01</text>
+              <text x="24" y="134" class="svg-detail svg-accent">02</text>
+              <text x="24" y="238" class="svg-detail">03</text>
+              <text x="24" y="318" class="svg-detail">04</text>
+            </g>
+
+            <text x="56" y="30" class="svg-step">寫 characterization tests</text>
+            <text x="56" y="57" class="svg-detail">68 項，只修改測試檔</text>
+            <text x="56" y="82" class="svg-detail">記錄每份 PDF 的文字</text>
+
+            <text x="56" y="134" class="svg-step svg-accent">動程式前先確認</text>
+            <text x="56" y="161" class="svg-detail">代理先問：哪些測試會變</text>
+            <text x="56" y="186" class="svg-detail">5 項重新記錄，63 項不動</text>
+
+            <text x="56" y="238" class="svg-step">分八個小步驟</text>
+            <text x="56" y="265" class="svg-detail">每一步後執行 68 項測試</text>
+
+            <text x="56" y="318" class="svg-step">結果</text>
+            <text x="56" y="345" class="svg-detail">63 項未修改，全部通過</text>
+            <text x="56" y="370" class="svg-detail">invoice PDF 逐位元組相同</text>
+            <text x="56" y="395" class="svg-detail"><tspan class="svg-mono">fpdf2</tspan> 移除，只用 ReportLab</text>
+          </svg>
+          <figcaption class="fine">提示詞要求每項 characterization test 不修改就通過。quotes 改用 invoices 的設計會改變 quote PDF 的內容，所以記錄 quote PDF 的 5 項測試一定會變。代理在動程式前停下來問這件事，Ed 同意後才開始。</figcaption>
+        </figure>
+        <dl class="terms">
+          <div><dt>測試的變動</dt><dd>68 項中 63 項沒有修改。5 項依約定在換函式庫的那一步修改，其中四份 quote PDF 的紀錄經人工檢查後重新記錄。另有一行超出約定，紀錄中寫明是哪一行與原因。</dd></div>
+          <div><dt>看得到的結果</dt><dd>quote 的 PDF 與預覽改用 Settings 選定的 invoice 設計、強調色與 logo。100 行的 quote PDF 從 216 ms 降到 70 ms。</dd></div>
+          <div><dt>改動的規模</dt><dd>提交 <code>aba01a5</code> 改動 78 個檔案，新增 2,321 行、刪除 2,193 行。<code>npm run check</code> 通過 6,237 項測試。</dd></div>
+        </dl>
+        <p class="fine">課程指南的提醒：重構開始前，先確認哪些測試會變、為什麼，並逐一人工檢查新的預期結果。整理自簡報第 13 頁的備註與 Ed 的 <code>docs/STATUS.md</code>「Refactor: quotes and invoices share their code」。</p>
+      </div>
+
+      <div class="block" id="cash-flow">
+        <h3>cash flow 與收尾</h3>
+        <p>cash flow 圖表放在 Money 區塊的最上方：過去 12 個月客戶付款的收入、已付帳單的支出，以及每月底的現金餘額。從今天起用虛線延伸 3 個月的預測，開關可以再加上可能成交的 deal。它建立在三項功能之上，所以排在合併之後。</p>
+        <dl class="terms">
+          <div><dt>測試</dt><dd><code>npm run check</code> 第一次就通過，共 6,435 項。<code>ui-check</code> 找到一個版面問題：沒有期初餘額時，最低的座標軸標籤被裁掉。</dd></div>
+          <div><dt>兩個審查並行</dt><dd>reviewer 找到一項偶發失敗的測試。Codex 的獨立審查找到 reviewer 沒找到的 3 個 bug，其中一個是結案日為 9999-12-31 的 deal 讓兩個 cash flow 路由回傳伺服器錯誤。每個都先寫失敗的測試再修正。</dd></div>
+          <div><dt>今天的結尾</dt><dd><code>week2day3-end</code> 的 <code>npm run check</code> 通過 6,548 項。最後用 <code>ui-check</code> 在淺色與深色模式檢查每一頁，共 45 張截圖，沒有發現壞掉的頁面。</dd></div>
+        </dl>
+        <p class="fine">cash flow 的 Deploy 比上午的三項功能短：沒有 IMPROVE 步驟，reviewer 與 Codex 同時審查。整理自簡報第 14 頁與其備註，以及 <a href="../course/instructions/week2day3.md">Day 3 原文講義</a>。</p>
+      </div>
+    </section>
+
+    <section class="panel" id="security">
+      <h2>coding agent 的資安</h2>
+      <p>這一段講的是如何安全地執行 coding agent。簡報把風險分成三個區域，每個區域有各自的限制方式。另有一類性質不同的風險：代理寫出來的程式本身有漏洞。</p>
+      <figure class="comparison" id="security-areas">
+        <p class="diagram-hint">向右捲動可查看限制方式，區域會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="coding agent 的三個風險區域，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">簡報列出的三個風險區域、各自的風險與限制方式，以及另一類風險</caption>
+            <thead>
+              <tr>
+                <th scope="col">區域</th>
+                <th scope="col">風險</th>
+                <th scope="col">限制方式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><a href="#security-compute">運算</a><span class="stage-detail">Compute</span></th>
+                <td>讀取不該讀的檔案、執行不該執行的指令，或使用它找到的金鑰</td>
+                <td>權限設定。沙箱。金鑰的花費上限</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="#security-integrations">整合</a><span class="stage-detail">Integrations</span></th>
+                <td>誤用 API 或 MCP server</td>
+                <td>減少整合。權限受限的 Jira 帳號。有控管的 gateway</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="#security-external">對外存取</a><span class="stage-detail">External access</span></th>
+                <td>prompt injection（藏在它讀到的內容裡的指令）或資料外洩</td>
+                <td>不讓三項同時成立：私有資料、不可信內容、送出資料的途徑。減少私有資料</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="#untrusted-text">寫出的程式</a><span class="stage-detail">另一類風險</span></th>
+                <td>它建置的程式有漏洞，例如外洩的金鑰</td>
+                <td>資安測試</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+
+      <div class="block" id="security-compute">
+        <h3>運算：沙箱包住的範圍</h3>
+        <p>Claude Code 內建的沙箱預設關閉，在工作階段中用 <code>/sandbox</code> 開啟。它限制的是 shell 指令能碰到的檔案與網路。</p>
+        <figure class="diagram step-diagram">
+          <!-- Diagram Design: Architecture with one boundary. The sandbox boundary is the single accent, and three tool kinds sit outside it. -->
+          <svg viewBox="0 0 360 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sandbox-title" aria-describedby="sandbox-desc">
+            <title id="sandbox-title">Claude Code 內建沙箱包住的範圍</title>
+            <desc id="sandbox-desc">啟用 /sandbox 之後，只有 shell 指令在沙箱之內執行，只碰得到允許的檔案與網路。Claude 的檔案工具 Read、Edit、Write，MCP servers 與 hooks 都在沙箱之外執行。</desc>
+            <g class="diagram-edge">
+              <path d="M 20,64 V 364 Q 20,372 28,372 H 48"/>
+              <path d="M 20,146 H 48 M 20,252 H 48 M 20,312 H 48"/>
+            </g>
+            <rect x="36" y="84" width="316" height="104" rx="8" class="diagram-boundary"/>
+            <rect x="8" y="8" width="344" height="56" rx="6" class="diagram-node"/>
+            <text x="180" y="32" text-anchor="middle" class="svg-step">Claude Code</text>
+            <text x="180" y="54" text-anchor="middle" class="svg-detail">啟用 <tspan class="svg-mono">/sandbox</tspan> 之後</text>
+
+            <text x="48" y="106" class="svg-detail svg-accent svg-strong">沙箱之內</text>
+            <rect x="48" y="116" width="296" height="60" rx="6" class="diagram-node"/>
+            <text x="60" y="141" class="svg-step">Shell 指令</text>
+            <text x="60" y="164" class="svg-detail">只碰得到允許的檔案與網路</text>
+
+            <text x="48" y="216" class="svg-detail svg-strong">在沙箱之外執行</text>
+            <rect x="48" y="228" width="296" height="48" rx="6" class="diagram-node"/>
+            <text x="60" y="259" class="svg-label">檔案工具</text>
+            <text x="332" y="259" text-anchor="end" class="svg-detail">Read、Edit、Write</text>
+            <rect x="48" y="288" width="296" height="48" rx="6" class="diagram-node"/>
+            <text x="60" y="319" class="svg-label">MCP servers</text>
+            <text x="332" y="319" text-anchor="end" class="svg-detail">外部工具與資料</text>
+            <rect x="48" y="348" width="296" height="48" rx="6" class="diagram-node"/>
+            <text x="60" y="379" class="svg-label">hooks</text>
+            <text x="332" y="379" text-anchor="end" class="svg-detail">事件觸發的指令</text>
+          </svg>
+          <figcaption class="fine">現行文件的原文是「The sandbox covers shell commands only. Claude's file tools, MCP servers, and hooks run outside it.」沙箱在 macOS、Linux 與 WSL2 可用。在原生的 Windows，指令不受沙箱限制，要在 WSL2 裡執行 Claude Code。 <a href="https://code.claude.com/docs/en/sandboxing">Claude Code 沙箱文件</a></figcaption>
+        </figure>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看執行位置，選項會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="三種沙箱選項對照表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table wide-second">
+              <caption class="sr-only">簡報列出的三種沙箱選項、各自限制的範圍與執行位置</caption>
+              <thead>
+                <tr>
+                  <th scope="col">選項</th>
+                  <th scope="col">限制什麼</th>
+                  <th scope="col">在哪裡執行</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Claude Code 內建沙箱<span class="stage-detail">用 <code>/sandbox</code> 開啟</span></th>
+                  <td>只有 shell 指令</td>
+                  <td>自己的電腦：macOS、Linux，或 Windows 上的 WSL2</td>
+                </tr>
+                <tr>
+                  <th scope="row">Dev containers<span class="stage-detail">由 repo 設定</span></th>
+                  <td>只有容器取得的資料夾與網路</td>
+                  <td>自己的電腦，需要 Docker。開發者可以修改它，或在它外面工作</td>
+                </tr>
+                <tr>
+                  <th scope="row">容器與 VM<span class="stage-detail">由公司執行</span></th>
+                  <td>只有公司允許每個代理使用的檔案與網路</td>
+                  <td>公司的伺服器或雲端工作階段，不在筆電上</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">現行文件把 dev container 描述為「a convention rather than an enforcement boundary」，因為 Claude Code 並不要求在容器裡執行。 <a href="https://code.claude.com/docs/en/sandbox-environments">Claude Code 沙箱環境文件</a></figcaption>
+        </figure>
+        <p>公司要讓每位開發者都套用同一組限制時，用的是 managed settings。簡報列出三種發放方式：IT 安裝的檔案 <code>managed-settings.json</code>、裝置管理，以及管理主控台。</p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看作用，設定鍵會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="managed settings 的七個設定鍵，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table">
+              <caption class="sr-only">簡報列出的七個 managed settings 設定鍵與各自的作用</caption>
+              <thead>
+                <tr>
+                  <th scope="col">設定鍵</th>
+                  <th scope="col">作用</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>permissions.disableBypassPermissionsMode</code></th><td>不提供略過所有確認的模式</td></tr>
+                <tr><th scope="row"><code>allowManagedPermissionRulesOnly</code></th><td>只採用公司的權限規則</td></tr>
+                <tr><th scope="row"><code>allowManagedHooksOnly</code></th><td>只執行公司的 hooks</td></tr>
+                <tr><th scope="row"><code>allowedMcpServers</code></th><td>開發者可以使用的 MCP servers</td></tr>
+                <tr><th scope="row"><code>allowManagedMcpServersOnly</code></th><td>只有公司的 MCP 清單有效</td></tr>
+                <tr><th scope="row"><code>strictKnownMarketplaces</code></th><td>只允許核准的 plugin marketplace</td></tr>
+                <tr><th scope="row"><code>sandbox.failIfUnavailable</code></th><td>沙箱無法啟動時直接結束</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">簡報的標題是「沒有開發者能覆寫的設定」。對照現行文件有四點補充。第一個鍵在簡報上沒有 <code>permissions.</code> 前綴，文件的值是 <code>"disable"</code>。文件寫明 managed settings 高於其他層級，但有少數安全相關的例外：較低層級更嚴格的值仍然有效。<code>sandbox.failIfUnavailable</code> 在 Anthropic 代管的環境不適用。由管理主控台發放的設定限 Team 與 Enterprise 方案。 <a href="https://code.claude.com/docs/en/managed-settings">Claude Code managed settings 文件</a></figcaption>
+        </figure>
+      </div>
+
+      <div class="block" id="security-integrations">
+        <h3>整合：經由 gateway 使用 MCP</h3>
+        <p>代理透過 API 與 MCP server 接觸公司的系統。簡報的做法是在中間放一層 gateway：開發者電腦上的 Claude Code 只連到 gateway，gateway 決定放行哪些工具並留下紀錄。</p>
+        <figure class="diagram step-diagram">
+          <!-- Diagram Design: Architecture. A three-node chain reads downward, and the gateway is the single focal node. -->
+          <svg viewBox="0 0 360 312" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gateway-title" aria-describedby="gateway-desc">
+            <title id="gateway-title">Claude Code 經由 MCP gateway 連到 MCP servers</title>
+            <desc id="gateway-desc">每位開發者電腦上的 Claude Code 只連到 MCP gateway，managed settings 只允許這個位址。MCP gateway 只放行核准的工具，並記錄每次呼叫。gateway 後面是 MCP servers：Jira、GitHub、內部 API 與資料。</desc>
+            <defs>
+              <marker id="gateway-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M 0,0 L 8,3 L 0,6 Z" fill="var(--muted)"/>
+              </marker>
+            </defs>
+            <g class="diagram-edge" marker-end="url(#gateway-arrow)">
+              <path d="M 180,72 V 136"/>
+              <path d="M 180,208 V 240"/>
+            </g>
+            <rect x="24" y="90" width="312" height="28" class="diagram-mask"/>
+            <g text-anchor="middle">
+              <rect x="8" y="8" width="344" height="64" rx="6" class="diagram-node"/>
+              <text x="180" y="34" class="svg-step">Claude Code</text>
+              <text x="180" y="58" class="svg-detail">每位開發者的電腦</text>
+
+              <text x="180" y="110" class="svg-detail">managed settings 只允許這個位址</text>
+
+              <rect x="8" y="136" width="344" height="72" rx="6" class="diagram-focus"/>
+              <text x="180" y="164" class="svg-step svg-accent">MCP gateway</text>
+              <text x="180" y="190" class="svg-detail">只放行核准的工具，記錄每次呼叫</text>
+
+              <rect x="8" y="240" width="344" height="64" rx="6" class="diagram-node"/>
+              <text x="180" y="266" class="svg-step">MCP servers</text>
+              <text x="180" y="290" class="svg-detail">Jira、GitHub、內部 API 與資料</text>
+            </g>
+          </svg>
+          <figcaption class="fine">簡報的設定方式：<code>allowedMcpServers</code> 只列一個位址 <code>https://mcp.internal.example.com/*</code>，再把 <code>allowManagedMcpServersOnly</code> 設為 <code>true</code>，其他來源的清單就不採用。現行文件稱這個做法為 Approved catalog，並註明以 <code>serverName</code> 比對不算安全控管，要用 <code>serverUrl</code>。 <a href="https://code.claude.com/docs/en/managed-mcp">Claude Code managed MCP 文件</a></figcaption>
+        </figure>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看控管項目與產品，類型會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="三種 gateway 對照表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">簡報列出的三種 gateway、各自的位置、控管項目與產品例子</caption>
+              <thead>
+                <tr>
+                  <th scope="col">類型</th>
+                  <th scope="col">位置</th>
+                  <th scope="col">控管項目</th>
+                  <th scope="col">簡報舉的產品</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">API gateway</th>
+                  <td>公司 API 的入口</td>
+                  <td>金鑰、流量限制與紀錄</td>
+                  <td>Azure API Management、AWS API Gateway、Kong</td>
+                </tr>
+                <tr>
+                  <th scope="row">MCP gateway</th>
+                  <td>把 API 變成代理可用的工具</td>
+                  <td>誰可以呼叫哪個工具</td>
+                  <td>AWS AgentCore Gateway、MuleSoft Agent Fabric</td>
+                </tr>
+                <tr>
+                  <th scope="row">Model gateway</th>
+                  <td>多個模型前面的一個 API</td>
+                  <td>預算與備援</td>
+                  <td>AWS AgentCore Gateway、OpenRouter、LiteLLM</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+      </div>
+
+      <div class="block" id="security-external">
+        <h3>對外存取：lethal trifecta</h3>
+        <p>這個名稱出自 Simon Willison。代理同時具備三項條件時，攻擊者可以把指令藏在代理會讀到的內容裡，誘使它讀取私有資料並送出去。簡報的重點是：coding agent 已經具備其中兩項。</p>
+        <figure class="diagram step-diagram">
+          <!-- Diagram Design: Venn. Three equal sets, labels outside the strokes, and the triple overlap is the focal region. -->
+          <svg viewBox="0 0 360 408" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trifecta-title" aria-describedby="trifecta-desc">
+            <title id="trifecta-title">lethal trifecta 的三項條件與 coding agent 的現況</title>
+            <desc id="trifecta-desc">三個圓分別是私有資料、不可信內容與對外通訊。三者重疊的區域是資料外洩可能發生的地方。對 coding agent 而言，不可信內容已經存在，對外通訊部分受限，簡報建議限制的是私有資料。</desc>
+            <defs>
+              <clipPath id="trifecta-left"><circle cx="124" cy="244" r="100"/></clipPath>
+              <clipPath id="trifecta-right"><circle cx="236" cy="244" r="100"/></clipPath>
+            </defs>
+            <circle cx="180" cy="148" r="100" class="venn-set"/>
+            <circle cx="124" cy="244" r="100" class="venn-set"/>
+            <circle cx="236" cy="244" r="100" class="venn-set"/>
+            <g clip-path="url(#trifecta-right)">
+              <circle cx="180" cy="148" r="100" clip-path="url(#trifecta-left)" class="venn-core"/>
+            </g>
+            <g text-anchor="middle">
+              <text x="180" y="28" class="svg-step">私有資料<tspan class="svg-detail svg-accent"> · 限制這一項</tspan></text>
+              <text x="180" y="219" class="svg-step">外洩</text>
+              <text x="92" y="372" class="svg-step">不可信內容</text>
+              <text x="92" y="396" class="svg-detail">已經存在</text>
+              <text x="268" y="372" class="svg-step">對外通訊</text>
+              <text x="268" y="396" class="svg-detail">部分受限</text>
+            </g>
+          </svg>
+          <figcaption class="fine">三個圓等大，表示三項條件地位相同。只有三者重疊的區域著色。簡報備註引用的原文：「If your agent combines these three features, an attacker can easily trick it into accessing your private data and sending it to that attacker.」 <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison 的原文</a></figcaption>
+        </figure>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看簡報的判斷，條件會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="三項條件在 coding agent 的對應，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">lethal trifecta 的三項條件在 coding agent 的例子與簡報的判斷</caption>
+              <thead>
+                <tr>
+                  <th scope="col">條件</th>
+                  <th scope="col">coding agent 的例子</th>
+                  <th scope="col">簡報的判斷</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">私有資料</th>
+                  <td>機密、客戶紀錄、內部系統</td>
+                  <td class="focus-cell">限制這一項</td>
+                </tr>
+                <tr>
+                  <th scope="row">不可信內容</th>
+                  <td>它讀到的網頁、issue、README 與套件</td>
+                  <td>已經存在</td>
+                </tr>
+                <tr>
+                  <th scope="row">對外通訊</th>
+                  <td>網路請求、<code>git push</code>、MCP 工具</td>
+                  <td>部分受限</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+        <p>簡報列出三個限制私有資料的做法：</p>
+        <ol class="plain-steps">
+          <li>拒絕讀取機密，例如 Accountable 對 <code>.env</code> 的規則。</li>
+          <li>給代理範例資料，不給真實的客戶資料。</li>
+          <li>經由 gateway 的工具，只提供每項任務需要的內部資料。</li>
+        </ol>
+        <p class="fine">本 repo 的對應：<code>.claude/settings.json</code> 設有 PreToolUse hook，指向 <code>.env</code> 的檔案編輯與命令會被擋下。製作這份筆記時，一行含有 <code>.env</code> 字樣的查詢指令就被它擋下。簡報提到 GitHub MCP 被發現的弱點是這類攻擊的典型例子，沒有展開細節。</p>
+      </div>
+
+      <div class="block" id="untrusted-text">
+        <h3>學員案例：不可信的文字遇到直譯器</h3>
+        <p>最後一類風險是代理寫出的程式有漏洞。<a href="week2day1.html#handoff-case">Day 1 筆記的學員案例</a>留了一則心得到今天。VerbodhDev 在 Accountable 加上 Copilot 與 HubSpot 匯入後寫下：不可信的文字在三個地方遇到直譯器，三處都是由審查找到的。</p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看原文陳述，位置會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="不可信文字的三個位置，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">VerbodhDev 第 3 則心得列出的三個位置與原文陳述的事實</caption>
+              <thead>
+                <tr>
+                  <th scope="col">不可信的文字</th>
+                  <th scope="col">被拿去做什麼</th>
+                  <th scope="col">原文陳述的事實</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">tool call 的內容</th>
+                  <td>組成檔案路徑</td>
+                  <td>由審查找到</td>
+                </tr>
+                <tr>
+                  <th scope="row">含有紀錄文字的對話</th>
+                  <td>組成提示詞</td>
+                  <td>由審查找到</td>
+                </tr>
+                <tr>
+                  <th scope="row">很長的儲存格</th>
+                  <td>交給正規表示式</td>
+                  <td>16,000 個空白花了 0.125 秒，時間隨長度的平方成長。接近 CSV 讀取上限的儲存格會讓伺服器停頓數秒</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="fine">原文對第三項的處理方式是：量測、限制長度，並用不會回溯的方式讀取儲存格。同一篇的第 5 則記載，找到這個慢樣式的是 security hook，reviewer 找到的是另一類問題。 <a href="../community_contributions/verbodh-pte/copilot-and-hubspot-import.md">VerbodhDev 的原文</a></figcaption>
+        </figure>
+      </div>
+      <p class="fine">整理自課程簡報第 15–21 頁與其備註。Claude Code 的設定鍵與沙箱範圍已對照現行文件，差異寫在各圖表的說明。三種 gateway 的產品名稱與各家的說法是簡報的引用，沒有另外查證。</p>
+    </section>
+
+    <section class="panel" id="progress">
+      <h2>練習進度</h2>
+      <p class="callout">這七步是跟著 Ed 的 checkpoint 看結果的路線，講義建議採用。切換分支前先提交自己的工作。<code>.env</code> 與 <code>data/</code> 的本機資料庫不在 Git 裡，切換分支時不會變動。</p>
+      <div class="progress-status" aria-live="polite">
+        <p class="progress-total" id="progress-total">完成 0／7 步</p>
+        <progress id="progress-meter" value="0" max="7" aria-label="練習進度"></progress>
+        <p id="next-step-line">下一步是<a href="#step-1">讀三份 intent</a>。</p>
+      </div>
+      <noscript><p class="fine">開啟 JavaScript 可使用指令複製與進度保存。</p></noscript>
+      <ol class="overview">
+        <li><span class="num" aria-hidden="true">01</span><a href="#step-1">讀三份 intent</a><span class="pill" data-step-status="1" data-state="next">下一步</span></li>
+        <li><span class="num" aria-hidden="true">02</span><a href="#step-2">看 lead 的 Prepare 提交</a><span class="pill" data-step-status="2" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">03</span><a href="#step-3">啟動 week2day3-merged</a><span class="pill" data-step-status="3" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">04</span><a href="#step-4">在瀏覽器看三項功能</a><span class="pill" data-step-status="4" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">05</span><a href="#step-5">啟動 week2day3-end</a><span class="pill" data-step-status="5" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">06</span><a href="#step-6">讀交接紀錄</a><span class="pill" data-step-status="6" data-state="pending">待完成</span></li>
+        <li><span class="num" aria-hidden="true">07</span><a href="#step-7">回到自己的 main</a><span class="pill" data-step-status="7" data-state="pending">待完成</span></li>
+      </ol>
+
+      <div class="block" id="second-clone">
+        <h3>另一個做法：第二個 clone</h3>
+        <p>低成本路線今天只看課程影片。該講義另外提供一個想看 Ed 版本時的做法，並註明不建議：把 Ed 的 repo clone 到 <code>accountable</code> 旁邊的資料夾，自己的建置與資料庫維持原狀，也不需要第 7 步。啟動前先停掉自己的 App，因為兩邊使用相同的埠。Day 2 已經建立 <code>accountable-ed</code> 的話，在那個資料夾從第四行開始。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 從 accountable 開始</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>cd ..
+git clone https://github.com/ed-donner/accountable accountable-ed
+cd accountable-ed
+git checkout week2day3-end
+npm install
+uv sync
+npm run seed
+npm run dev</code></pre>
+        </div>
+        <p class="fine">採用這個做法時，第 1、2、6 步的指令改在 <code>accountable-ed</code> 執行。 <a href="../course/cheap_llm_instructions/week2day3.md">低成本路線的 Day 3 講義</a></p>
+      </div>
+    </section>
+
+    <section class="panel" id="step-1">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">1</span>
+        <h2>讀三份 intent</h2>
+        <span class="pill" data-step-status="1" data-state="next">下一步</span>
+      </header>
+      <p>先確認工作區是乾淨的，再切到第一個 checkpoint。這個分支停在三份 intent 剛談定的時點，前面是 lead 的兩筆 Prepare 提交。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git status
+git checkout week2day3-intents</code></pre>
+      </div>
+      <p>讀 <code>docs/changes/quotes/intent.md</code>、<code>docs/changes/invoices/intent.md</code> 與 <code>docs/changes/bills/intent.md</code>。</p>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可比較三份 intent，段落會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="三份 intent 對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table first-nowrap">
+            <caption class="sr-only">quotes、invoices 與 bills 三份 intent 的段落與條目數</caption>
+            <thead>
+              <tr>
+                <th scope="col">段落</th>
+                <th scope="col">quotes</th>
+                <th scope="col">invoices</th>
+                <th scope="col">bills</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Problem</th>
+                <td>價格在 email 與試算表裡談定，quote 和 deal 沒有關聯，看不到報了什麼、客戶是否接受</td>
+                <td>deal 成交後，請款在 Accountable 之外進行，看不到客戶欠多少、哪些逾期、誰付了款</td>
+                <td>Accountable 記錄客戶欠我們的錢，沒有記錄我們欠供應商的錢</td>
+              </tr>
+              <tr>
+                <th scope="row">Proposed outcome</th>
+                <td>在進行中的 deal 建立 quote，即時預覽，送出後下載 PDF。客戶接受後 deal 移到 Won</td>
+                <td>為成交的 deal 建立 invoice，issue 後取得編號與到期日，記錄全額或部分付款。三種設計、強調色與 logo</td>
+                <td>記錄收到的帳單並標為已付。dashboard 顯示應付金額、30 天內到期的帳單與各類別支出</td>
+              </tr>
+              <tr>
+                <th scope="row">Constraints</th>
+                <td>13 條</td>
+                <td>17 條</td>
+                <td>14 條</td>
+              </tr>
+              <tr>
+                <th scope="row">Not in this change</th>
+                <td>5 條</td>
+                <td>4 條</td>
+                <td>5 條</td>
+              </tr>
+              <tr>
+                <th scope="row">Success criteria</th>
+                <td>6 條</td>
+                <td>9 條</td>
+                <td>6 條</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="fine">條目數取自 <code>origin/week2day3-intents</code> 上談定後的版本，比講義裡的初稿多：代理提問後，答案寫回了 intent。quotes 的 intent 另有一個 Decisions 段落。三份的共同限制包括金額以整數美分儲存、每個單元測試在一秒內完成，以及除非計畫提出理由否則不新增相依套件。</figcaption>
+      </figure>
+      <p class="fine">本 repo 的補充：這裡有 <code>origin</code> 與 <code>fork</code> 兩個 remote，checkpoint 分支只在 <code>origin</code>。<code>git checkout week2day3-intents</code> 會建立追蹤 <code>origin</code> 的本機分支。</p>
+      <label class="checklist"><input type="checkbox" id="done-1"><span>我讀過三份 intent，知道各自的 Not in this change 列了哪些項目。</span></label>
+    </section>
+
+    <section class="panel" id="step-2">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">2</span>
+        <h2>看 lead 的 Prepare 提交</h2>
+        <span class="pill" data-step-status="2" data-state="pending">待完成</span>
+      </header>
+      <p>直接執行 <code>git log</code> 會先列出 Ed 後來併入的課程更新，所以用 <code>--grep</code> 篩出 lead 的提交。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable / week2day3-intents</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git log --oneline --grep "^Prepare:"</code></pre>
+      </div>
+      <p>預期列出四筆。最上面兩筆是今天的：<code>0c84867 Prepare: test runs take turns</code> 與 <code>c96044e Prepare: shared code for quotes, invoices and bills</code>。下面兩筆是 Day 2 的。接著看今天這兩筆改了哪些檔案。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable / week2day3-intents</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git show --stat c96044e
+git show --stat 0c84867</code></pre>
+      </div>
+      <p>第一筆改動 67 個檔案，對照<a href="#prepare">先準備 main 的 11 個項目</a>。第二筆改動 11 個檔案，對照<a href="#prepare-turns">測試一次最多兩組</a>。</p>
+      <label class="checklist"><input type="checkbox" id="done-2"><span>我看到今天的兩筆 <code>Prepare:</code> 提交，以及各自改動的檔案清單。</span></label>
+    </section>
+
+    <section class="panel" id="step-3">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">3</span>
+        <h2>啟動 week2day3-merged</h2>
+        <span class="pill" data-step-status="3" data-state="pending">待完成</span>
+      </header>
+      <p>切到三項功能都已併入、偶發失敗也已修正的 checkpoint。<code>npm run seed</code> 會安裝 App 新增的相依套件，依這個分支的 migration 更新本機資料庫，並放回範例資料，包含新的 quotes、invoices 與 bills。它會取代本機資料庫的內容，所以先詢問，輸入 <code>yes</code>。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git checkout week2day3-merged
+npm run seed
+npm run dev</code></pre>
+      </div>
+      <p>啟動時的三個常見問題與處理方式和 Day 2 相同，見 <a href="week2day2.html#step-3">Day 2 第 3 步的排除表</a>。其中一項今天比較容易遇到：先看過較晚的 checkpoint 再切回較早的，<code>npm run seed</code> 會停在 <code>Can't locate revision identified by ...</code>，處理方式是把資料庫檔案改名移開後重新執行。</p>
+      <p class="callout">本 repo 的補充：<code>main</code> 的本機資料庫預設存在 <code>data/accountable.sqlite3</code>，Ed 的分支預設用 <code>data/accountable.db</code>。兩個檔名不同，<code>npm run seed</code> 在 Ed 的分支建立與取代的是 <code>data/accountable.db</code>。</p>
+      <label class="checklist"><input type="checkbox" id="done-3"><span>App 已在瀏覽器開啟，上方列有 Quotes、Invoices 與 Bills。</span></label>
+    </section>
+
+    <section class="panel" id="step-4">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">4</span>
+        <h2>在瀏覽器看三項功能</h2>
+        <span class="pill" data-step-status="4" data-state="pending">待完成</span>
+      </header>
+      <p>Quotes、Invoices 與 Bills 在上方列，Money 區塊在 dashboard 的最下方。這個 checkpoint 的 Money 區塊還是 invoices 與 bills 各加的兩列。對照三份 intent 的成功標準操作：</p>
+      <ol class="plain-steps">
+        <li>在一筆進行中的 deal 建立三行的 quote，核對小計、稅額與合計，下載 PDF 並留著，第 5 步要比較。</li>
+        <li>把 quote 標為已送出，再嘗試修改。預期不能修改。</li>
+        <li>把已送出的 quote 標為 accepted。預期 deal 移到 Won，時間軸顯示是誰移動的。</li>
+        <li>對一張已 issue 的 invoice 記錄一筆超過餘額的付款。預期被拒絕。</li>
+        <li>在 Settings 的 Documents 上傳一個改名成 <code>.png</code> 的非圖片檔當 logo。預期被拒絕。</li>
+        <li>新增一張 bill，使用同一供應商已經用過的帳單編號。預期被拒絕。</li>
+      </ol>
+      <p>看完後在終端機按 Ctrl+C 停止 App，再看三個分支各自的提交。下面的指令從第三次合併往回列出 30 筆提交，涵蓋三個分支與今天的兩筆 Prepare 提交。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable / week2day3-merged</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git log --oneline --graph -30 d98f638</code></pre>
+      </div>
+      <p>每項功能的階段提交各自排成一條線，最後併入。對照<a href="#merge">合併三項功能的 Git graph</a>，找出 <code>Merge branch 'main' into quotes</code> 與 <code>Merge branch 'main' into invoices</code> 兩筆。</p>
+      <label class="checklist"><input type="checkbox" id="done-4"><span>我操作過三項功能，各對照了至少一條成功標準，並在提交圖上找到兩筆 <code>git merge main</code>。</span></label>
+    </section>
+
+    <section class="panel" id="step-5">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">5</span>
+        <h2>啟動 week2day3-end</h2>
+        <span class="pill" data-step-status="5" data-state="pending">待完成</span>
+      </header>
+      <p>切到今天結束時的 checkpoint，同樣先執行 <code>npm run seed</code> 並輸入 <code>yes</code>。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git checkout week2day3-end
+npm run seed
+npm run dev</code></pre>
+      </div>
+      <p>對照<a href="#five">五項同時進行</a>，看合併之後做的五件事在畫面上的結果：</p>
+      <ol class="plain-steps">
+        <li>dashboard 的 Money 區塊變成一個區塊：客戶欠我們的在左，我們欠供應商的在右。</li>
+        <li>cash flow 圖表在 Money 區塊最上方。打開可能成交的 deal 的開關，確認預測線本身沒有改變。</li>
+        <li>下載一張 quote 的 PDF，和第 4 步留下的比較。現在用的是 Settings 選定的 invoice 設計。</li>
+        <li>找一筆最近三個月成交的 deal，比較它已接受的 quote 與 invoice 的明細。預期相同。</li>
+      </ol>
+      <p>看完後按 Ctrl+C 停止 App。範例資料的月份依執行 <code>npm run seed</code> 的日期產生，畫面上的月份會和簡報的截圖不同。</p>
+      <label class="checklist"><input type="checkbox" id="done-5"><span>我看到 cash flow 圖表，並比較過重構前後的 quote PDF。</span></label>
+    </section>
+
+    <section class="panel" id="step-6">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">6</span>
+        <h2>讀交接紀錄</h2>
+        <span class="pill" data-step-status="6" data-state="pending">待完成</span>
+      </header>
+      <p>每項功能在 <code>docs/changes/</code> 的資料夾有 intent、plan 與 independent review。<code>review</code> 與 <code>sample-story</code> 沒有自己的資料夾，它們的紀錄在 <code>docs/STATUS.md</code>。第二行指令從最後一次合併往回列出 22 筆提交，涵蓋五項並行的工作。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable / week2day3-end</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>ls docs/changes
+git log --oneline --graph -22 9fa6b3e</code></pre>
+      </div>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看內容，檔案會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="交接紀錄閱讀對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table">
+            <caption class="sr-only">week2day3-end 分支上的交接紀錄與各自的行數或內容</caption>
+            <thead>
+              <tr>
+                <th scope="col">檔案</th>
+                <th scope="col">內容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">三項功能的 <code>plan.md</code></th>
+                <td>bills 291 行、quotes 307 行、invoices 407 行。四個段落：Files that change、Order of work、Risks、Proof</td>
+              </tr>
+              <tr>
+                <th scope="row">四份 <code>independent-review.md</code></th>
+                <td>bills 44 行、quotes 66 行、invoices 86 行、cash-flow 50 行。Codex 寫的獨立審查</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>docs/changes/refactor/plan.md</code></th>
+                <td>44 行。重構的計畫，建置時分八個小步驟進行</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>docs/STATUS.md</code> 的「Invoices: the settings form went back to the old values after a save」</th>
+                <td><a href="#flaky">偶發失敗</a>的原因、證據、修正與測試</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>docs/STATUS.md</code> 的「Quotes, invoices and bills together: review fixes」</th>
+                <td><a href="#review-together">合併審查</a>修正的 5 項與維持原狀的 6 項</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <label class="checklist"><input type="checkbox" id="done-6"><span>我讀過至少一份 <code>independent-review.md</code>，並在 <code>docs/STATUS.md</code> 找到偶發失敗與合併審查的紀錄。</span></label>
+    </section>
+
+    <section class="panel" id="step-7">
+      <header class="step-head">
+        <span class="step-no" aria-hidden="true">7</span>
+        <h2>回到自己的 main</h2>
+        <span class="pill" data-step-status="7" data-state="pending">待完成</span>
+      </header>
+      <p class="callout">本 repo 的補充，講義沒有這一步。本 repo 的 <code>main</code> 是自己的建置，<code>package-lock.json</code> 與 <code>uv.lock</code> 都和 Ed 的分支不同。本 repo 的指令以 <code>uv run --no-sync</code> 執行，不會自動同步 Python 套件。切回 <code>main</code> 後要重新安裝。</p>
+      <div class="code">
+        <div class="code-head"><span>終端機 · accountable</span><button class="copy" type="button" hidden>複製</button></div>
+        <pre><code>git checkout main
+npm install
+uv sync</code></pre>
+      </div>
+      <p>接著可執行 <code>npm run check:quick</code> 確認環境已還原。Ed 的 <code>data/accountable.db</code> 符合 <code>.gitignore</code> 的 <code>*.db</code>，會留在 <code>data/</code>，下次切到 checkpoint 可繼續使用。</p>
+      <label class="checklist"><input type="checkbox" id="done-7"><span>已回到 <code>main</code>，<code>npm install</code> 與 <code>uv sync</code> 執行完成。</span></label>
+    </section>
+
+    <section class="panel" id="build">
+      <h2>自己建置的路線</h2>
+      <p>這一節依講義「If you'd rather build it yourself」的順序列出指令與提示詞，供實際建置時複製，不計入上面的進度。講義記載這條路線需要許多小時的代理時間，光是 cash flow 圖表就是一項完整的功能。</p>
+      <p class="callout">限制：這些提示詞沒有在本 repo 執行過。本 repo 的 <code>main</code> 是自己的建置，還沒有 Day 2 的 products 與 company settings。要走這條路線，得先完成 Day 2 的建置，或改從 Ed 的 Day 2 版本開始。</p>
+
+      <div class="block" id="build-start">
+        <h3>起點</h3>
+        <p>講義的起點是自己 Day 2 的 <code>main</code>，已併入 products 與 company settings。改用 Ed 的 Day 2 版本時，下面三行把自己的工作留在 <code>my-week2day2</code> 分支，並把本機的 <code>main</code> 移到 Ed 的 <code>week2day2-end</code>。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable · 改用 Ed 的 Day 2 版本</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout main
+git branch my-week2day2
+git checkout --no-track -B main origin/week2day2-end</code></pre>
+        </div>
+        <p class="fine">執行後本機 <code>main</code> 指向 Ed 的 <code>week2day2-end</code>。自己的提交留在 <code>my-week2day2</code>，包含 <code>notes/</code>。遠端的 <code>fork/main</code> 不變。</p>
+      </div>
+
+      <div class="block" id="build-prepare">
+        <h3>Prepare main</h3>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout -b prepare</code></pre>
+        </div>
+        <p>開新的工作階段（Claude Code 用 <code>/clear</code>），先請代理列出共用的工作，不做任何修改。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Prepare 第一段 · 列出共用的工作</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Today three developers will build quotes, invoices and bills at the same time, each in its own worktree. Their intents are in course/instructions/week2day3.md. Read them with docs/spec.md and the code, and list what two or more of the three would each have to build or change in code they share, so I can make those changes once, first. For each, say which features need it and what you'd change, keeping what the app does the same. Don't change anything yet.</code></pre>
+        </div>
+        <p>讀清單。有兩處重疊刻意留給功能：quotes 與 invoices 各自做 PDF，invoices 與 bills 各自加 Money 區塊。清單若要你做決定，例如上方列如何容納新的區塊，把答案寫在同一則訊息的最前面，再接著送出下一段。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Prepare 第二段 · 做這些改動</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Make those changes on this branch, except anything for the PDFs or the Money section, which we'll bring together after the merges. Don't change what the app does. Update the spec and the layout tests to match, and run npm run check. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / prepare</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Prepare: shared code for quotes, invoices and bills"</code></pre>
+        </div>
+        <p>再開新的工作階段，讓測試輪流執行。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Prepare 第三段 · 測試輪流</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Three or four agents will work on this computer at once, each in its own worktree, and each runs npm run check or npm run check:quick when it finishes a piece of work. More than two test runs at once overload the computer, and tests time out. Make test runs take turns, so that no more than two run at once and the rest wait, saying they're waiting. Keep the speed tests reliable. Prove it by running npm run check in three worktrees at once. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / prepare</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Prepare: test runs take turns"</code></pre>
+        </div>
+        <p>併入 <code>main</code>。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / prepare</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout main
+git merge --no-ff prepare
+git branch -d prepare</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-worktrees">
+        <h3>三個 worktree</h3>
+        <p>在 <code>accountable</code> 資料夾的 <code>main</code> 分支建立三個 worktree。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git worktree add ../accountable-quotes -b quotes
+git worktree add ../accountable-invoices -b invoices
+git worktree add ../accountable-bills -b bills</code></pre>
+        </div>
+        <p>每個 worktree 用自己的 VS Code 視窗開啟，在各自的終端機安裝相依套件。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 三個 worktree 各執行一次</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>npm install
+uv sync</code></pre>
+        </div>
+        <p>在每個視窗啟動 Claude Code，三段 Plan 提示詞同時送出。Prepare 之後，它們的測試會輪流執行。</p>
+      </div>
+
+      <div class="block" id="build-stages">
+        <h3>三項功能的階段</h3>
+        <p>每項功能在自己的視窗走相同的階段，提示詞與提交和 Day 2 相同。不同的只有 Plan 的提示詞與 Build 的提交訊息。每段 Plan 提示詞的開頭都是建立 <code>intent.md</code>、讀它與 <code>docs/spec.md</code>、最多問三個問題，並把答案寫回 intent。三份 intent 的全文在講義。</p>
+        <figure class="comparison">
+          <p class="diagram-hint">向右捲動可查看提交訊息，功能會留在左欄。</p>
+          <div class="diagram-scroll" role="region" aria-label="三項功能的資料夾與提交對照表，可橫向捲動" tabindex="0">
+            <table class="lifecycle-table first-nowrap">
+              <caption class="sr-only">三項功能各自的資料夾、Plan 提示詞的位置與 Build 的提交訊息</caption>
+              <thead>
+                <tr>
+                  <th scope="col">功能</th>
+                  <th scope="col">資料夾</th>
+                  <th scope="col">Plan 提示詞與 intent</th>
+                  <th scope="col">Build 的提交</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">quotes</th><td><code>accountable-quotes</code></td><td><a href="../course/instructions/week2day3.md#quotes-in-accountable-quotes">講義的 Quotes 一節</a></td><td><code>git commit -m "Build: quotes"</code></td></tr>
+                <tr><th scope="row">invoices</th><td><code>accountable-invoices</code></td><td><a href="../course/instructions/week2day3.md#invoices-in-accountable-invoices">講義的 Invoices 一節</a></td><td><code>git commit -m "Build: invoices and payments"</code></td></tr>
+                <tr><th scope="row">bills</th><td><code>accountable-bills</code></td><td><a href="../course/instructions/week2day3.md#bills-in-accountable-bills">講義的 Bills 一節</a></td><td><code>git commit -m "Build: bills"</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+        <p>每段 Plan 之後提交。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Plan: intent.md agreed"</code></pre>
+        </div>
+        <p>Design。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Design</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Read the intent for this branch, in docs/changes/, and update docs/spec.md and the area files in docs/specs/ so they describe the product with this change, as it will be once it's merged. Add an area file if the change needs one. Use the brand skill. List any concerns at the top of your reply.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Design: the spec"</code></pre>
+        </div>
+        <p>Build 的第一段只寫計畫。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Build · 寫 plan.md</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Read the intent for this branch, in docs/changes/, with docs/spec.md, and write plan.md beside the intent with four sections: Files that change, Order of work, Risks and Proof. Proof lists the unit and end-to-end tests. The plan ends with the build, since ui-check, the review and docs/IMPROVE.md come later. Don't write any code yet.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Build: plan.md"</code></pre>
+        </div>
+        <p>開新的工作階段（<code>/clear</code>），實作計畫。完成後是 Build 的提交，訊息見上表。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Build · 實作</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Implement the plan.md for this branch, in docs/changes/, following its order of work. Write the tests in its Proof section and run them as you go. Leave the commits to me.</code></pre>
+        </div>
+        <p>Test。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Test 第一段</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Run npm run check and fix failures until it passes. Then use the ui-check subagent to check the pages this change adds or changes, signed in, and show me its report and the screenshots.</code></pre>
+        </div>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Test 第二段</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Fix the problems ui-check found that this change caused, then run npm run check.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Test: checks and ui-check"</code></pre>
+        </div>
+        <p>Deploy，開新的工作階段。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Deploy · 審查</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Use the reviewer subagent to review this branch against main. Report only, skip style.</code></pre>
+        </div>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Deploy · 修正審查發現</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Fix the Important findings from the review. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Deploy: review fixes"</code></pre>
+        </div>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Deploy · 改善 harness</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Follow docs/IMPROVE.md for this change. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Deploy: harness improved"</code></pre>
+        </div>
+        <p>用 Codex 時，在同一個資料夾的第二個終端機做獨立審查，寫完後送出修正的提示詞。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · Codex · 獨立審查</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Review this branch against main with docs/REVIEW.md. Write your findings to independent-review.md in this branch's folder in docs/changes/, and don't change anything else. Skip style.</code></pre>
+        </div>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 修正獨立審查的發現</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Fix the Important findings in this branch's independent-review.md, in docs/changes/. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各功能的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Deploy: independent review"</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-merge">
+        <h3>合併三項</h3>
+        <p>依完成的順序合併，沒有人需要等。Ed 的建置是 bills、quotes、invoices。第一次合併前先記下 <code>main</code> 的位置，之後的合併審查會用到。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git tag before-erp main</code></pre>
+        </div>
+        <p>在 <code>accountable</code> 視窗合併 bills。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git merge --no-ff bills</code></pre>
+        </div>
+        <p>在 <code>accountable-quotes</code> 視窗把 <code>main</code> 併進來。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-quotes / quotes</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git merge main</code></pre>
+        </div>
+        <p>開新的工作階段（<code>/clear</code>），送出解衝突的提示詞。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 解衝突</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Merging main into this branch stopped with conflicts. Resolve each one so that both changes keep working, keeping what each side added. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-quotes / quotes</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit --no-edit
+npm run check:quick</code></pre>
+        </div>
+        <p><code>check:quick</code> 失敗時，貼上錯誤訊息送出這一段，修好後提交。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 合併後的檢查失敗</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>npm run check:quick failed after merging main with this error: [paste the error]. Find the root cause, fix it and run npm run check. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-quotes / quotes</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Merge: fix after merging main"</code></pre>
+        </div>
+        <p>執行 <code>npm run check</code>，通過後在 <code>accountable</code> 視窗合併。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git merge --no-ff quotes</code></pre>
+        </div>
+        <p>invoices 在 <code>accountable-invoices</code> 視窗重複同樣的步驟：<code>git merge main</code>、新工作階段裡的解衝突提示詞、<code>git add .</code>、<code>git commit --no-edit</code> 與 <code>npm run check:quick</code>。</p>
+      </div>
+
+      <div class="block" id="build-flaky">
+        <h3>只偶爾出現的 bug</h3>
+        <p>Ed 的建置在這裡 <code>check:quick</code> 通過，<code>npm run check</code> 卻有一項幾分鐘前才通過的測試失敗。</p>
+        <div class="code">
+          <div class="code-head"><span>npm run check 的輸出 · Ed 的建置</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>FAIL  src/company/SettingsPage.test.tsx &gt; saving &gt; saves once, however quickly Save settings is pressed, says so and shows who saved
+AssertionError: expected '8.875' to be '8.5'</code></pre>
+        </div>
+        <p>單獨執行時 15 次通過 15 次。開新的工作階段，描述看到的現象。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 找出偶發失敗的根本原因</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>After merging main into this branch, npm run check failed one frontend test that had passed in npm run check:quick a few minutes before: "saves once, however quickly Save settings is pressed, says so and shows who saved" in frontend/src/company/SettingsPage.test.tsx, with "AssertionError: expected '8.875' to be '8.5'" at line 272. Run on its own, it passed 15 times out of 15, so it seems to fail only when the computer is busy. Find the root cause and show me the evidence before you fix anything. Then write a test that fails without the fix, fix it and run npm run check. Leave the commits to me.</code></pre>
+        </div>
+        <p>讓它修正任何東西之前，先讀它的證據。<a href="#flaky">Ed 的建置找到的原因</a>是設定表單在每次儲存後短暫回到舊的設定。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-invoices / invoices</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Fix: the settings form went back to the old settings after a save"</code></pre>
+        </div>
+        <p>自己的建置若以別的方式失敗，或沒有失敗，把提示詞的前三句換成自己看到的現象。執行 <code>npm run check</code>，通過後在 <code>accountable</code> 視窗合併。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git merge --no-ff invoices</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-five">
+        <h3>五項並行</h3>
+        <p>三項功能進入 <code>main</code> 後，在 <code>accountable</code> 資料夾的 <code>main</code> 分支建立四個 worktree。cash flow 的 Build 需要整合後的 Money 區塊，所以它先做 Plan，等 Money 區塊併入後才 Build。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git worktree add ../accountable-review -b review
+git worktree add ../accountable-refactor -b refactor
+git worktree add ../accountable-sample-story -b sample-story
+git worktree add ../accountable-cash-flow -b cash-flow</code></pre>
+        </div>
+        <p>各自用一個 VS Code 視窗開啟，執行 <code>npm install</code> 與 <code>uv sync</code>，啟動 Claude Code，四個視窗的第一段提示詞同時送出。接著在 <code>accountable</code> 視窗開始 Money 區塊。</p>
+      </div>
+
+      <div class="block" id="build-money">
+        <h3>一個 Money 區塊 · accountable</h3>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout -b money</code></pre>
+        </div>
+        <p>開新的工作階段。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 一個 Money 區塊</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Invoices and bills each added to the Money section of the dashboard, on their own. Make it one section designed as a whole, with what customers owe us and what we owe suppliers side by side, in the brand's style. Update the spec to match. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / money</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Integrate: one Money section"</code></pre>
+        </div>
+        <p>併入 <code>main</code>。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / money</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout main
+git merge --no-ff money
+git branch -d money</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-review">
+        <h3>三項一起審查 · accountable-review</h3>
+        <p>開新的工作階段。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 審查三項的合併結果</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Use the reviewer subagent to review what quotes, invoices and bills changed, together, from the tag before-erp to this branch. Look most for code that does the same job twice and for bugs where the three features meet. Report only, skip style.</code></pre>
+        </div>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 修正不屬於重複程式的發現</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Fix the Important findings from the review that aren't about code doing the same job twice. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-review / review</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Integrate: review fixes"</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-refactor">
+        <h3>重構 · accountable-refactor</h3>
+        <p>先寫測試，固定程式現在的行為。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · characterization tests</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Before we refactor quotes and invoices, write characterization tests for what they do today: each line's amount, the subtotal, the tax and the total, the numbering, and what their PDFs contain. Change only test files. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-refactor / refactor</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Refactor: characterization tests"</code></pre>
+        </div>
+        <p>再重構。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 重構</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Quotes and invoices each have their own code for line items, totals and the PDF. Bring it together so both use the same code, and so quotes also use the invoice design, accent color and logo chosen in Settings. If they use two PDF libraries, keep the one invoices use. Change nothing else: not the database, the API's routes or what the pages do. Work in small steps, and run the characterization tests after each one, keeping every one passing without changing it. Update the spec to match. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-refactor / refactor</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Refactor: one document renderer"</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-sample">
+        <h3>範例資料的一個故事 · accountable-sample-story</h3>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 範例資料</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>The sample data for quotes and invoices was written separately. Make it tell one story: every won deal from the last three months has an accepted quote and an invoice with the same lines and the same value as the deal, and the dashboard's figures agree with each other. Run npm run check when you're done. Leave the commits to me.</code></pre>
+        </div>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-sample-story / sample-story</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git add .
+git commit -m "Integrate: one story in the sample data"</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-cash-flow">
+        <h3>cash flow · accountable-cash-flow</h3>
+        <p>今天的最後一項：建立在三項功能之上的新功能，階段與上午的三項相同。Plan 的提示詞與 intent 全文在<a href="../course/instructions/week2day3.md#cash-flow-in-accountable-cash-flow">講義的 Cash flow 一節</a>。Plan 的提交、Design 與 <code>plan.md</code> 用相同的提示詞與提交，這三步只寫文件。Money 區塊併入後，把分支更新到含有它的 <code>main</code>。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable-cash-flow / cash-flow</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git merge main</code></pre>
+        </div>
+        <p>Git 停在衝突時，開新的工作階段用上午的解衝突提示詞，再執行 <code>git add .</code> 與 <code>git commit --no-edit</code>。接著用相同的提示詞與提交做 Build 與 Test。Build 的提交是 <code>git commit -m "Build: cash flow"</code>。</p>
+        <p>Deploy 比上午短：沒有 IMPROVE 步驟，Codex 與 reviewer 同時審查。開新的工作階段送出審查的提示詞，同時在第二個終端機用它的提示詞啟動 Codex。reviewer 回報後送出修正的提示詞，以 <code>git commit -m "Deploy: review fixes"</code> 提交。Codex 寫完 <code>independent-review.md</code> 後，在同一個 Claude Code 工作階段送出 Codex 的修正提示詞，以 <code>git commit -m "Deploy: independent review"</code> 提交。</p>
+        <p class="fine">Claude Code 若提到 <code>docs/changes/cash-flow/independent-review.md</code> 在它工作時出現，那是 Codex 的審查，下一步才讀。</p>
+      </div>
+
+      <div class="block" id="build-merge-others">
+        <h3>併入其餘四項</h3>
+        <p>Money 區塊先合併，如上。其餘四項依完成的順序，各自在 <code>accountable</code> 視窗用 <code>git merge --no-ff &lt;分支&gt;</code> 合併。合併前先在它自己的視窗更新。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · 各分支的 worktree</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git merge main</code></pre>
+        </div>
+        <p>Git 停在衝突時，開新的工作階段，用和上午相同的提示詞。</p>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 解衝突</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Merging main into this branch stopped with conflicts. Resolve each one so that both changes keep working, keeping what each side added. Leave the commits to me.</code></pre>
+        </div>
+        <p>接著執行 <code>git add .</code>、<code>git commit --no-edit</code> 與 <code>npm run check:quick</code>，失敗時用相同的修正提示詞，再併入 <code>main</code>。</p>
+      </div>
+
+      <div class="block" id="build-finish">
+        <h3>收尾</h3>
+        <p>回到 <code>accountable</code> 視窗，開一個自己的分支。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout -b finish</code></pre>
+        </div>
+        <div class="code prompt">
+          <div class="code-head"><span>提示詞 · 檢查每一頁</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>Use the ui-check subagent to check every page on a fresh copy of the app with the sample data, signed in, in light and dark mode, and show me its report and the screenshots.</code></pre>
+        </div>
+        <p>用先前的修正提示詞修正它找到的問題，再合併。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / finish</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git checkout main
+git merge --no-ff finish</code></pre>
+        </div>
+      </div>
+
+      <div class="block" id="build-cleanup">
+        <h3>清理</h3>
+        <p>關閉 worktree 的視窗，在 <code>accountable</code> 視窗執行。</p>
+        <div class="code">
+          <div class="code-head"><span>終端機 · accountable / main</span><button class="copy" type="button" hidden>複製</button></div>
+          <pre><code>git worktree remove ../accountable-quotes
+git worktree remove ../accountable-invoices
+git worktree remove ../accountable-bills
+git worktree remove ../accountable-review
+git worktree remove ../accountable-refactor
+git worktree remove ../accountable-sample-story
+git worktree remove ../accountable-cash-flow
+git branch -d quotes invoices bills review refactor sample-story cash-flow finish
+git tag -d before-erp</code></pre>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="sources">
+      <h2>資料來源與限制</h2>
+      <figure class="comparison">
+        <p class="diagram-hint">向右捲動可查看用途，來源會留在左欄。</p>
+        <div class="diagram-scroll" role="region" aria-label="資料來源對照表，可橫向捲動" tabindex="0">
+          <table class="lifecycle-table">
+            <caption class="sr-only">這份筆記使用的資料來源與各自提供的內容</caption>
+            <thead>
+              <tr>
+                <th scope="col">來源</th>
+                <th scope="col">提供的內容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><a href="../course/instructions/week2day3.md">Day 3 原文講義</a></th>
+                <td>指令、提示詞、提交訊息、四份 intent</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-3-large-codebases-security-testing">Week 2 課程指南的 Day 3</a></th>
+                <td>簡報摘要、三個 checkpoint、合併時的問題、偶發失敗的原因、行數的兩種算法</td>
+              </tr>
+              <tr>
+                <th scope="row">課程簡報 <code>AI SDLC W2D3.pptx</code> 與講者備註</th>
+                <td>共 24 頁。大型程式庫、測試、分工、合併與資安的內容，以及各頁引用的出處。檔案在課程提供的壓縮檔裡，不在這個 repo</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>origin/week2day3-end</code> 的 <code>docs/STATUS.md</code> 與 <code>docs/changes/</code></th>
+                <td>Prepare 的項目、測試數與耗時、合併時處理的項目、偶發失敗的證據、合併審查與重構的結果、文件行數</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>git log origin/week2day3-end</code></th>
+                <td>提交的 ID、訊息、時間與改動的檔案數</td>
+              </tr>
+              <tr>
+                <th scope="row">Claude Code 現行文件<span class="stage-detail">2026-11-30 查閱</span></th>
+                <td>managed settings、沙箱與 managed MCP 的設定鍵與涵蓋範圍</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="../community_contributions/verbodh-pte/copilot-and-hubspot-import.md">VerbodhDev 的分享</a></th>
+                <td>第 3 則與第 5 則心得</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="../course/cheap_llm_instructions/week2day3.md">低成本路線的 Day 3 講義</a></th>
+                <td>第二個 clone 的做法</td>
+              </tr>
+              <tr>
+                <th scope="row"><a href="https://diagramdesign.dev/">Diagram Design</a> 與它的公開 repo</th>
+                <td>圖型的選擇與繪製規則</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </figure>
+      <p>限制有六項。</p>
+      <ol class="plain-steps">
+        <li>所有數字都是 Ed 那一次建置的紀錄。換一台電腦、換一個模型或重跑一次，測試數、耗時、衝突數與審查發現都可能不同。</li>
+        <li>本 repo 尚未執行 Day 3 的任何一步。checkpoint 路線中查詢 Git 的指令，以唯讀方式對 <code>origin</code> 的分支核對過輸出。沒有實際切換分支，也沒有執行 <code>npm run seed</code> 與 <code>npm run dev</code>。第 4、5 步在瀏覽器的操作項目取自 intent 的成功標準，沒有實際操作過。自己建置路線的提示詞沒有執行過。</li>
+        <li>簡報引用的業界數字與說法，包括 Stripe、OpenAI、Sourcegraph、Spotify、ParallACT、Merge-Bench 與 Anthropic 的系統卡，這份筆記只轉述簡報與備註，沒有查證原始來源。</li>
+        <li>時間軸用的是提交時間。它記錄每筆提交完成的時點，不是代理實際工作的時間。</li>
+        <li>12 張圖依 Diagram Design 的選型與規則手寫成內嵌 SVG：先選圖型，每張最多兩個強調，節點與連線數不超過各圖型的上限，連線只走水平與垂直。和那個 skill 有三點不同：它產出獨立的 HTML 檔，這裡把圖內嵌在頁面；它用自己的色票、字型與 960 寬的畫布，這裡用頁面的顏色、720 與 360 兩種寬度與較大的字級；它附的檢查腳本沒有執行，改用瀏覽器量測文字是否超出方框或互相重疊。</li>
+        <li>有兩張圖做了簡化。文件樹畫的是文件的層次，不是代理某一次執行實際讀取的檔案。時序圖把「表單在沒有輸入中的內容時用 <code>prop</code> 重填」畫成一條從設定頁到表單的訊息。</li>
+      </ol>
+    </section>
+
+  </main>
+</div>
+
+<footer class="footer shell fine">
+  <a href="../course/cheap_llm_instructions/week2day3.md">低成本模型路線今天只看課程影片，不建置</a> · <a href="https://diagramdesign.dev/">Diagram Design</a>
+</footer>
+<div class="sr-only" id="copy-status" role="status"></div>
+
+<script>
+const copyStatus = document.getElementById('copy-status');
+
+function selectCode(code) {
+  const selection = window.getSelection();
+  if (!selection) return null;
+
+  const range = document.createRange();
+  range.selectNodeContents(code);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return selection;
+}
+
+document.querySelectorAll('.code').forEach((block) => {
+  const code = block.querySelector('pre code');
+  const button = block.querySelector('.copy');
+  let feedbackTimer;
+
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    let message = '已複製';
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+    } catch {
+      try {
+        const selection = selectCode(code);
+        if (selection && document.execCommand('copy')) {
+          selection.removeAllRanges();
+        } else {
+          message = '請手動複製';
+        }
+      } catch {
+        message = '請手動複製';
+      }
+    }
+    window.clearTimeout(feedbackTimer);
+    copyStatus.textContent = message;
+    button.textContent = message;
+    feedbackTimer = window.setTimeout(() => {
+      button.textContent = '複製';
+      copyStatus.textContent = '';
+    }, 1800);
+  });
+});
+
+const progressKey = 'week2day3-checkpoint-checklist';
+const checkboxes = [...document.querySelectorAll('.checklist input')];
+const progressTotal = document.getElementById('progress-total');
+const progressMeter = document.getElementById('progress-meter');
+const nextStepLine = document.getElementById('next-step-line');
+const nextStep = document.createElement('a');
+nextStep.id = 'next-step';
+const statusLabels = { done: '完成', next: '下一步', pending: '待完成' };
+
+function updateProgress() {
+  const next = checkboxes.find((checkbox) => !checkbox.checked);
+  const completed = checkboxes.filter((checkbox) => checkbox.checked).length;
+
+  progressTotal.textContent = '完成 ' + completed + '／' + checkboxes.length + ' 步';
+  progressMeter.value = completed;
+  checkboxes.forEach((checkbox) => {
+    const step = checkbox.id.slice('done-'.length);
+    const state = checkbox.checked ? 'done' : checkbox === next ? 'next' : 'pending';
+    document.querySelectorAll('[data-step-status="' + step + '"]').forEach((pill) => {
+      pill.dataset.state = state;
+      pill.textContent = statusLabels[state];
+    });
+  });
+
+  if (next) {
+    const section = next.closest('section');
+    nextStep.href = '#' + section.id;
+    nextStep.textContent = section.querySelector('h2').textContent;
+    nextStepLine.replaceChildren('下一步是', nextStep, '。');
+  } else {
+    nextStepLine.textContent = '七步練習皆已完成。';
+  }
+}
+
+let savedProgress = {};
+try {
+  const storedProgress = JSON.parse(localStorage.getItem(progressKey));
+  if (storedProgress && typeof storedProgress === 'object' && !Array.isArray(storedProgress)) {
+    savedProgress = storedProgress;
+  }
+} catch {
+  // Storage can be unavailable when the browser opens a local file.
+}
+
+checkboxes.forEach((checkbox) => {
+  const saved = savedProgress[checkbox.id];
+  checkbox.checked = typeof saved === 'boolean' ? saved : checkbox.defaultChecked;
+  checkbox.addEventListener('change', () => {
+    savedProgress[checkbox.id] = checkbox.checked;
+    updateProgress();
+    try {
+      localStorage.setItem(progressKey, JSON.stringify(savedProgress));
+    } catch {
+      // The current page still tracks changes without storage.
+    }
+  });
+});
+updateProgress();
+
+function markCurrentSection() {
+  document.querySelectorAll('.toc-list a').forEach((link) => {
+    if (link.hash === window.location.hash) {
+      link.setAttribute('aria-current', 'location');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+
+window.addEventListener('hashchange', markCurrentSection);
+markCurrentSection();
+</script>
+</body>
+</html>

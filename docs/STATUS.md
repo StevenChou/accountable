@@ -1,5 +1,13 @@
 # 專案進度
 
+## 2026-11-30｜新增 Week 2 Day 3 課程筆記
+
+- 新增 `notes/week2day3.html`，整理課程 Day 3「大型程式庫、測試與資安」：每個代理只讀需要的文件、代理會改測試時的三項做法、代理接手分工與合併而人把關的兩個位置、先準備 `main` 與測試輪流、三次合併的衝突、只偶爾失敗的測試、五項並行的工作，以及 coding agent 的三個風險區域。內容取自 Day 3 原文講義、Week 2 課程指南的 Day 3、課程簡報 `AI SDLC W2D3.pptx` 的 24 頁與講者備註，以及 `origin/week2day3-end` 的 `docs/STATUS.md` 與提交紀錄。checkpoint 分支只以 `git log` 和 `git show` 唯讀讀取，沒有切換分支。簡報在課程提供的壓縮檔裡，沒有放進 repo。
+- 依 Diagram Design 畫 12 張內嵌 SVG：兩張 Gantt（全天概觀與五項並行的細部）、文件層次的 Tree、測試有無鎖定的成對路徑 Flowchart、代理與 lead 的 Swimlane、兩個測試名額的 fan-in queue、三個分支的 Git graph、表單競態的 Sequence、重構的 Steps、沙箱邊界與 MCP gateway 的兩張 Architecture、lethal trifecta 的 Venn。每張最多兩個強調。屬性對照的內容另用 20 張表格。Diagram Design skill 沒有安裝在本機，規則讀自它的公開 repo，圖是手寫的。與該 skill 的三點差異寫在頁面的「資料來源與限制」。
+- 練習分兩條路線。checkpoint 路線七步可勾選，預設未完成，本 repo 尚未執行其中任何一步。第 4、5 步的瀏覽器操作項目取自 intent 的成功標準，沒有實際操作過。自己建置的路線列出講義的指令與 24 段提示詞，由腳本從講義的程式碼區塊取出，筆記寫明這些提示詞沒有在本 repo 執行過。Claude Code 的 managed settings、沙箱與 managed MCP 對照了 2026-11-30 的現行文件，有四點與簡報不同或需要補充，寫在圖表說明。簡報引用的業界數字沒有查證原始來源。
+- Day 1 筆記的學員案例加上連到 Day 3 的連結。`docs/changes/main/` 的 intent 與 plan 補上 Day 3。
+- 驗證：以腳本比對講義的 68 個程式碼區塊，頁面的 24 段提示詞逐字相符。45 個指令區塊共 101 行，其中 9 行是筆記加入的指令（`git status`、兩行 `git show --stat`、`ls`、兩行 `git log --graph` 與第二個 clone 的三行），其餘 92 行都出自講義。標籤結構、id、頁內與跨檔連結檢查無誤。透過本機靜態伺服器，用 Playwright 的 Chrome 在 1280px 與 320px 檢查：頁面無橫向溢出，12 張圖的每段文字都在所屬方框與 viewBox 內且互不重疊。逐張截圖目視後，修正三處邊距過窄與一處文字對比。320px 時寬圖可橫向捲動並顯示提示，直式圖內最小字級約 12px。進度勾選、重新載入後保留、取消勾選後恢復下一步、七步完成的訊息、指令複製與目錄高亮都正常。停用 JavaScript 的情境只核對了原始 HTML 的預設狀態。`npm run check` 的輸出顯示 pytest 39 項與 Playwright 20 項通過，該次執行沒有保留結束碼與 Vitest 的輸出。另外執行的 `npm run check:quick` 結束碼為 0，Vitest 40 項與 pytest 39 項通過，格式、lint、型別與機密掃描沒有發現。[Day 3 課程筆記](../notes/week2day3.html)
+
 ## 2026-11-30｜新增 Week 2 Day 2 課程筆記
 
 - 新增 `notes/week2day2.html`，整理課程 Day 2「以團隊交付」：lead 先準備 `main` 的原因、新 worktree 的內容、一項功能的六個階段與三個工作階段、各層審查的發現，以及合併第二個分支的流程。內容取自 Day 2 原文講義、Week 2 課程指南的 Day 2，以及 `origin/week2day2-end` 的 `docs/STATUS.md`、兩份 `independent-review.md` 和提交紀錄。checkpoint 分支只以 `git log` 和 `git show` 唯讀讀取，沒有切換分支。

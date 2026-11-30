@@ -1,5 +1,12 @@
 # 專案進度
 
+## 2026-11-30｜新增 Week 2 Day 2 課程筆記
+
+- 新增 `notes/week2day2.html`，整理課程 Day 2「以團隊交付」：lead 先準備 `main` 的原因、新 worktree 的內容、一項功能的六個階段與三個工作階段、各層審查的發現，以及合併第二個分支的流程。內容取自 Day 2 原文講義、Week 2 課程指南的 Day 2，以及 `origin/week2day2-end` 的 `docs/STATUS.md`、兩份 `independent-review.md` 和提交紀錄。checkpoint 分支只以 `git log` 和 `git show` 唯讀讀取，沒有切換分支。
+- 依 Diagram Design 畫六張內嵌 SVG：建置時間軸的 Gantt、先準備與否的成對路徑 Flowchart、三個工作階段的 Steps、五層檢查的 Layer stack、合併流程的 Flowchart、快轉與 `--no-ff` 的 Git graph。每張最多兩個強調。屬性對照的內容另用 12 張表格。分支與合併順序、PR 交接沿用 Day 1 筆記的圖，以連結帶過。
+- 練習分兩條路線。checkpoint 路線六步可勾選，預設未完成，本 repo 尚未執行其中任何一步。第 6 步「回到自己的 main」與資料庫檔名的說明是本 repo 的補充：本 repo 的 `main` 用 `data/accountable.sqlite3`，Ed 的分支用 `data/accountable.db`，兩邊的 lockfile 也不同。自己建置的路線列出講義的指令與 14 段提示詞，筆記寫明這些提示詞沒有在本 repo 執行過，且本 repo 的 `main` 沒有 `crm/`。
+- 驗證：14 段提示詞與 61 行指令逐字比對講義相符，另外 5 行是筆記加入的查詢指令（`git status`、`git show --stat`、`ls`、`git log --graph`）。透過本機靜態伺服器，用 Playwright 的 Chrome 在 1280px 與 320px 檢查：頁面無橫向溢出，六張圖的文字都在所屬方框與 viewBox 內且互不重疊，320px 時圖內最小字級是 12px。進度勾選、重新載入後保留、取消勾選後恢復下一步、指令複製與目錄高亮都正常。停用 JavaScript 的情境只核對了原始 HTML 的預設狀態（複製按鈕預設隱藏，進度與下一步寫在 HTML），沒有實際停用 JavaScript 開啟頁面。`npm run check` 通過，前端 40 項、後端 39 項、端對端 20 項，共 99 項測試。[Week 2 Day 2 筆記](../notes/week2day2.html)
+
 ## 2026-11-29｜Week 2 Day 1 筆記加入「兩個人怎麼分工」
 
 - 以課程 Day 2 的 `products` 與 `company-settings` 為例，說明六階段不變時兩個人如何分工。內容取自 Week 2 課程指南的 Day 2 與 Day 4、Day 2 原文講義和 Anthropic 指南。筆記標明課程的設定是三個角色在一台電腦本機合併，「A 兼任 lead」和「PR 互審」是套用到兩人團隊的延伸。

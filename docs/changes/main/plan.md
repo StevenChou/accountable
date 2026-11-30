@@ -1,4 +1,4 @@
-# Week 2 Day 1 課程筆記實作計畫
+# Week 2 課程筆記實作計畫
 
 ## 實作
 
@@ -15,6 +15,9 @@
 - 加入 Diagram Design 的 Loop 與 Swimlane 內嵌 SVG，為 Anthropic 的交接循環及 AWS 團隊核准合併各提供一張圖、獨立圖說和目錄入口。AWS 圖連到 Git worktree 練習。
 - 在交接循環之後加入學員案例區塊。用 Diagram Design 的 Steps 圖直向列出六個階段，標出 VerbodhDev 的第 1、2、4、5 則心得，並以一條回到 Design 的線表示審查對照 `spec.md`。附四列對照表、原文連結和目錄入口。社群貢獻的原文不修改。
 - 在學員案例之後加入「兩個人怎麼分工」區塊，內容取自 Week 2 課程指南的 Day 2 與 Day 4、Day 2 原文講義和 Anthropic 指南。以一張表列出開工前與六個階段的分工、交接和成果。用 Diagram Design 的 Git graph 呈現 `main`、`products`、`company-settings` 的分支與合併順序，以 `git merge main` 的合併提交為唯一強調。用 Swimlane 呈現一份 PR 在審查代理、作者與審查者之間的交接，以人工核准為唯一強調。另附 worktree 指令、合併步驟，以及一台電腦與兩台電腦的對照表。
+- Day 2：在 [`notes/week2day2.html`](../../../notes/week2day2.html) 沿用 Day 1 的版型、兩份目錄、指令複製與進度保存，瀏覽器儲存鍵另設。內容以 [Day 2 原文講義](../../../course/instructions/week2day2.md)、[Week 2 課程指南](../../../course/for_agents/AGENT_GUIDE_WEEK2.md#day-2-deliver-as-a-team) 與 `origin/week2day2-end` 的建置紀錄為主。checkpoint 分支只用 `git log` 和 `git show` 唯讀讀取，不切換分支。
+- Day 2：依 Diagram Design 選型畫六張內嵌 SVG，每張最多兩個強調。Gantt 依提交時間等比例呈現序列、平行、再序列與兩個 checkpoint。成對路徑的 Flowchart 對照沒有先準備與先準備。Steps 呈現三個工作階段與選做的 Codex。Layer stack 呈現五層檢查與各層結果。Flowchart 呈現第二個分支的合併流程，以 `check:quick` 的判斷為唯一強調。Git graph 對照 Day 1 的快轉與今天的 `--no-ff`。搬移的程式、測試並行前後、新 worktree 的內容、階段與提交、審查發現、合併時的問題都用表格。
+- Day 2：checkpoint 路線分六步，預設全部未完成，第 6 步「回到自己的 main」是本 repo 的補充。自己建置的路線依講義順序列出指令與提示詞，兩份 intent 全文連回講義。本 repo 與 Ed 版本的差異獨立標示，資料來源與限制另成一節。
 
 ## 驗收
 
@@ -26,4 +29,5 @@
 - 核對五套流程的名稱、跨列及 AWS 核准順序。在 320px 手機檢查表頭可讀、局部橫向捲動及停用 JavaScript 時的圖說，並複驗原有指令複製與進度保存。
 - 逐列比對學員案例的圖和表與原文第 17–21 行，確認只包含原文陳述的事實。在桌面與 320px 手機驗證圖可完整閱讀、對照表可橫向捲動、目錄入口可用。
 - 核對「兩個人怎麼分工」的指令、合併順序和數字與 Day 2 講義及課程指南一致。在桌面與 320px 手機檢查兩張圖的文字沒有重疊或超出方框、三處橫向捲動提示、目錄入口、指令複製，以及停用 JavaScript 時的閱讀。
+- Day 2：逐條核對指令、提示詞和提交訊息與 Day 2 講義一致，數字與課程指南及 `origin/week2day2-end` 的 `docs/STATUS.md`、提交紀錄一致。用 Chrome 在 1280px 與 320px 檢查頁面無橫向溢出。量測六張圖的每段文字都在所屬方框與 viewBox 內且互不重疊，再逐張目視連線與間距。驗證進度勾選、重新載入後保留、取消勾選後恢復下一步、指令複製與目錄高亮。
 - 從 repo 根目錄執行 `npm run check`。將驗收結果記入 [專案進度](../../STATUS.md)。

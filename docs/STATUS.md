@@ -1,5 +1,13 @@
 # 專案進度
 
+## 2026-11-30｜修正看板拖放測試的偶發失敗
+
+- 現象：提交 Day 4 筆記後，Stop hook 的 `npm run check:quick` 有一項失敗，`frontend/test/pipeline.test.tsx` 的「移動遭後端拒絕時保留原位置並顯示原因」等不到錯誤訊息而逾時。那次提交沒有改到 `frontend/` 與 `backend/`。同一個測試檔單獨執行 10 次，10 次都通過。
+- 原因：測試的 `DndContext` mock 用 `useEffect` 把 handlers 存到 `dnd.handlers`。`PipelinePage` 在資料載入後才掛載 `DndContext`。`findByRole` 在連結出現在 DOM 時就放行，這時那次 commit 的 passive effect 可能還沒執行，`dnd.handlers` 是 `undefined`，`onDragEnd` 的呼叫成為空操作，沒有送出移動請求，也就沒有錯誤訊息。App 的程式沒有問題。
+- 證據：在暫存的診斷副本記錄 effect 的執行次數與 `fetch` 的呼叫次數，每批 10 到 16 個 Vitest 程序同時執行。原本的 mock 在 120 次中失敗 4 次，4 次都是呼叫 `onDragEnd` 時 effect 執行 0 次、`fetch` 只被呼叫 1 次。
+- 修正：mock 改用 `useLayoutEffect`，handlers 在掛載看板的同一次 commit 內同步發布。只改測試的 mock，測試的斷言沒有變動。診斷副本改用 `useLayoutEffect` 後 80 次全數通過，修正後的測試檔在同樣的負載下 80 次全數通過。診斷副本已刪除。
+- 驗證：`npm run check:quick` 結束碼為 0，Vitest 40 項與 pytest 39 項通過。沒有執行含 Playwright 的 `npm run check`。
+
 ## 2026-11-30｜新增 Week 2 Day 4 課程筆記
 
 - 新增 `notes/week2day4.html`（2,203 行，約 149 KB），整理課程 Day 4「雲端代理與軟體工廠」：代理在本機與雲端執行的差別、兩種共用代理、三個共用雲端代理與啟動它們的事件、工廠的一次執行、代理自行決定並寫進 intent 的 Decisions、工廠的五道限制、帳本先做的原因、merging agent 在每次合併後更新其餘的 PR、工廠與 lead 各自檢查的項目，以及人工審查的界線與五個採用層級。內容取自 Day 4 原文講義、Week 2 課程指南的 Day 4、課程簡報 `AI SDLC W2D4.pptx` 的 15 頁與講者備註，以及 `origin/week2day4-books`、`origin/week2day4-end` 的 `.github/`、`docs/changes/`、`docs/STATUS.md` 與提交紀錄。checkpoint 分支只以 `git log` 和 `git show` 唯讀讀取，沒有切換分支。簡報在課程提供的壓縮檔裡，以唯讀方式讀取，沒有解壓，也沒有放進 repo。

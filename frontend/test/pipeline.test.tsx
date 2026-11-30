@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { DndContextProps, DragEndEvent } from '@dnd-kit/core'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { localDate, stages, type Pipeline, type Stage } from '../src/domain'
@@ -11,12 +11,14 @@ const dnd = vi.hoisted(() => ({ handlers: undefined as DndContextProps | undefin
 
 // Feed drop events into the page while leaving the real providers and cards mounted.
 // Browser tests exercise actual pointer dragging.
+// A layout effect publishes the handlers in the commit that mounts the board. With a passive
+// effect, a test that awaited the board could run before the handlers existed.
 vi.mock('@dnd-kit/core', async (importOriginal) => {
   const original = await importOriginal<typeof import('@dnd-kit/core')>()
   return {
     ...original,
     DndContext(props: DndContextProps) {
-      useEffect(() => {
+      useLayoutEffect(() => {
         dnd.handlers = props
         return () => {
           dnd.handlers = undefined

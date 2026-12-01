@@ -4,6 +4,8 @@
 
 - 以兩項功能各自通過檢查、整合後亮紅燈為開場，為初次接觸團隊開發的學員介紹共用準備、worktree 分工、審查和合併。頁面有三張依 Diagram Design 繪製的內嵌 SVG、可展開的情境題與 checkpoint 觀察練習。依簡報、講義與 checkpoint 紀錄撰寫，頁尾標示教學創作的姓名和對話。[Week 2 Day 2 故事版](../notes/week2day2-story.html)
 - 用 Chrome 直接離線開啟本機 HTML，停用 JavaScript，在 320、390、768 和 1280px 驗證章節連結、鍵盤操作、展開區塊與圖表文字。逐張目視手機和桌機的圖表。`UV_NO_CACHE=1 npm run check` 通過 40 項 Vitest、39 項 pytest 與 20 項 Playwright 測試。
+- 價格範例改用新台幣整元。頁尾註明課程的商品功能以美元計價，並以整數美分儲存。
+- 在相關故事段落標註 Prepare Main、Git Worktrees 和 The Merge，並提供對應的頁首導覽連結。
 
 ## 2026-11-30｜修正看板拖放測試的偶發失敗
 

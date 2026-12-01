@@ -60,6 +60,7 @@
       .failure { color: var(--failure); font-weight: 700; }
       .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
       .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
+      #git-worktrees { scroll-margin-top: 1rem; }
       .scene + .scene { border-top: 1px solid var(--rule); }
       .scene > * + * { margin-top: 1rem; }
       .dialogue { border-inline-start: 2px solid var(--accent); padding: 0.25rem 0 0.25rem 1rem; font-family: var(--serif); font-size: 1.23rem; }
@@ -116,9 +117,10 @@
 
       <nav class="chapters frame" aria-label="故事章節">
         <a href="#two-tasks">兩張工作單</a>
-        <a href="#prepare">開工前</a>
+        <a href="#prepare">準備主分支</a>
+        <a href="#git-worktrees">Worktree 分工</a>
         <a href="#review">交給隊友</a>
-        <a href="#merge">合併之後</a>
+        <a href="#merge">合併兩個分支</a>
         <a href="#your-turn">換你接手</a>
       </nav>
 
@@ -126,13 +128,13 @@
         <section class="scene" id="two-tasks" aria-labelledby="two-tasks-title">
           <h2 id="two-tasks-title">早上，桌上只有兩張工作單</h2>
           <p>業務同事翻了兩封信，同一套服務居然報了兩個價。Accountable 已經能記下客戶和商機，卻還沒有一份大家都找得到的價目表。另一位同事指著報價單上的空格問：「公司地址、稅率和付款期限，下次該去哪裡找？」</p>
-          <p>小林接下<strong>商品</strong>，佳穎接下<strong>公司設定</strong>。兩人各寫一份 <em>intent</em>，說清楚這次要解決什麼、有哪些限制、要看到什麼才算完成。小林寫下「價格換算成整數分來存，封存的商品可以還原」。佳穎寫下「公司設定全員共用，後端也會拒絕超出範圍的稅率」。之後做報價單的人，就有兩處可以取用的資料。</p>
+          <p>小林接下<strong>商品</strong>，佳穎接下<strong>公司設定</strong>。兩人各寫一份 <em>intent</em>，說清楚這次要解決什麼、有哪些限制、要看到什麼才算完成。小林寫下「價格以新台幣整元記錄，封存的商品可以還原」。例如商品賣 NT$1,500，資料庫就存整數 <code>1500</code>。佳穎寫下「公司設定全員共用，後端也會拒絕超出範圍的稅率」。之後做報價單的人，就有兩處可以取用的資料。</p>
         </section>
 
         <section class="scene" id="prepare" aria-labelledby="prepare-title">
           <h2 id="prepare-title">兩個人都想開工，負責人請他們等一下</h2>
-          <p>整合負責人阿哲讀完兩份 intent，指著同一段程式問：「商品和設定都要檢查輸入，也都要在儲存失敗時顯示錯誤。兩邊一起改這裡，等下要怎麼合？」他先把這些程式移到兩邊都能用的位置。接著讓每次測試使用自己的連接埠。這樣兩個人在同一台電腦上驗證功能，測試服務就不會搶同一個位置。</p>
-          <p>團隊用 Git 記錄版本，並把共用的主分支叫做 <code>main</code>。小林和佳穎從準備好的 <code>main</code> 各開一條分支，Git 會分別記錄他們的提交。每條分支在各自的 <strong>worktree</strong> 工作，也就是同一個 Git 專案裡各有一份工作資料夾。兩人可以同時改檔案、跑測試，最後由阿哲把驗過的成果併回主分支。</p>
+          <p>整合負責人阿哲讀完兩份 intent，指著同一段程式問：「商品和設定都要檢查輸入，也都要在儲存失敗時顯示錯誤。兩邊一起改這裡，等下要怎麼合？」阿哲決定先準備團隊共用的主分支 <code>main</code>（<strong lang="en">Prepare Main</strong>）。他把這些程式移到兩邊都能用的位置，接著讓每次測試使用自己的連接埠。這樣兩個人在同一台電腦上驗證功能，測試服務就不會搶同一個位置。</p>
+          <p id="git-worktrees" tabindex="-1">小林和佳穎用 <strong lang="en">Git Worktrees</strong> 分工。兩人從準備好的 <code>main</code> 各開一條分支，放在各自的工作資料夾（worktree）。兩個資料夾共用同一個 Git 專案。兩人可以同時改檔案、跑測試，Git 會分別記錄他們的提交。</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 384 312" role="img" aria-labelledby="handoff-title handoff-desc">
@@ -180,7 +182,7 @@
 
         <section class="scene" id="merge" aria-labelledby="merge-title">
           <h2 id="merge-title">Git 停了一次，還有三件事它沒提醒</h2>
-          <p>小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 裡執行 <code>git merge main</code>，把剛進主分支的商品功能帶進來。這樣可以留在公司設定分支上，先驗兩邊放在一起的結果。</p>
+          <p>兩項功能各自驗過，輪到合併（<strong lang="en">The Merge</strong>）。小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 裡執行 <code>git merge main</code>，把剛進主分支的商品功能帶進來。這樣可以留在公司設定分支上，先驗兩邊放在一起的結果。</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 384 232" role="img" aria-labelledby="history-title history-desc">
@@ -278,7 +280,7 @@
 
     <footer class="sources reading" aria-labelledby="sources-title">
       <h2 id="sources-title">講義與建置紀錄</h2>
-      <p>故事依 Ed Donner 的《AI SDLC W2D2》簡報、講者備註和課程紀錄改編。人物姓名、對話和工作現場為教學創作。兩項功能、審查案例與合併順序取自課程。</p>
+      <p>故事依 Ed Donner 的《AI SDLC W2D2》簡報、講者備註和課程紀錄改編。人物姓名、對話和工作現場為教學創作。兩項功能、審查案例與合併順序取自課程。課程以美元計價，資料庫存整數美分。故事中的價格用新台幣整元舉例。</p>
       <ul>
         <li><a href="https://github.com/ed-donner/accountable/blob/main/course/instructions/week2day2.md">Day 2 原文講義與操作步驟</a></li>
         <li><code>week2day2-intents</code> 的兩份 intent，以及 <code>week2day2-end</code> 的 <code>docs/STATUS.md</code> 公司設定合併紀錄</li>

@@ -133,8 +133,10 @@
 
         <section class="scene" id="prepare" aria-labelledby="prepare-title">
           <h2 id="prepare-title">兩個人都想開工，負責人請他們等一下</h2>
-          <p>整合負責人阿哲讀完兩份 intent，指著同一段程式問：「商品和設定都要檢查輸入，也都要在儲存失敗時顯示錯誤。兩邊一起改這裡，等下要怎麼合？」阿哲決定先準備團隊共用的主分支 <code>main</code>（<strong lang="en">Prepare Main</strong>）。他把這些程式移到兩邊都能用的位置，接著讓每次測試使用自己的連接埠。這樣兩個人在同一台電腦上驗證功能，測試服務就不會搶同一個位置。</p>
-          <p id="git-worktrees" tabindex="-1">小林和佳穎用 <strong lang="en">Git Worktrees</strong> 分工。兩人從準備好的 <code>main</code> 各開一條分支，放在各自的工作資料夾（worktree）。兩個資料夾共用同一個 Git 專案。兩人可以同時改檔案、跑測試，Git 會分別記錄他們的提交。</p>
+          <p>整合負責人阿哲讀完兩份 intent，指著畫面說：「商品表單和公司設定都要在欄位填錯時顯示訊息。CRM 裡已經有一套，我們可以共用。」他決定先準備團隊共用的主分支 <code>main</code>（<strong lang="en">Prepare Main</strong>）。</p>
+          <p>阿哲先開一條 <code>prepare</code> 分支，動手改程式。他把顯示儲存錯誤的程式從 CRM 的 <code>crm/forms/</code> 搬到前端的共用目錄 <code>lib/</code>，再更新 CRM 表單的引用，讓原有表單能從新位置找到它。商品和公司設定也能從共用目錄直接引用同一段程式。</p>
+          <p>阿哲接著改測試設定，讓兩組測試服務在同一台電腦上使用不同的連接埠。他確認 CRM 表單還能顯示錯誤，兩組測試也能同時跑，才把這兩項改動合進 <code>main</code>。</p>
+          <p id="git-worktrees" tabindex="-1">這時小林和佳穎才用 <strong lang="en">Git Worktrees</strong> 分工。兩人從準備好的 <code>main</code> 各開一條分支與一個工作資料夾（worktree）。每個資料夾都有 <code>main</code> 在開分支時已提交的整份專案，包括阿哲剛整理好的共用程式。兩個資料夾共用同一個 Git 專案，兩人可以同時改檔案、跑測試，各自在自己的分支提交。</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 384 312" role="img" aria-labelledby="handoff-title handoff-desc">

@@ -68,6 +68,10 @@
       .diagram { margin-block: 1.65rem; }
       .diagram svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
       .diagram figcaption { max-width: 35rem; margin: 0.65rem auto 0; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
+      .diagram figcaption p + p { margin-top: 0.45rem; }
+      .diagram figcaption ol { margin-top: 0.45rem; padding-inline-start: 1.35rem; }
+      .diagram figcaption li + li { margin-top: 0.25rem; }
+      .diagram figcaption li strong code { font-weight: inherit; }
       .diagram text { fill: var(--ink); font: 17px var(--sans); }
       .diagram .svg-code { font-family: var(--mono); }
       .diagram .svg-muted { fill: var(--muted); }
@@ -192,10 +196,10 @@
 
         <section class="scene" id="merge" aria-labelledby="merge-title">
           <h2 id="merge-title">Git 停了一次，還有三件事它沒提醒</h2>
-          <p>兩項功能各自在分支上完成測試和審查，輪到阿哲合併（<strong lang="en">The Merge</strong>）。小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 裡執行 <code>git merge main</code>，把剛進主分支的商品功能帶進來。這樣可以留在公司設定分支上，先驗兩邊放在一起的結果。</p>
+          <p>兩項功能各自在分支上完成測試和審查，輪到阿哲合併（<strong lang="en">The Merge</strong>）。小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 的工作資料夾開終端機。</p>
 
           <figure class="diagram">
-            <svg viewBox="0 0 384 232" role="img" aria-labelledby="history-title history-desc">
+            <svg viewBox="0 0 384 244" role="img" aria-labelledby="history-title history-desc">
               <title id="history-title">兩個分支的合併順序</title>
               <desc id="history-desc">商品先合進 main，接著公司設定把已有商品的 main 合進來，通過整合檢查後才合回 main。</desc>
               <path class="edge" d="M40 60 H208 M96 124 H208 V60 M152 196 H264 M208 72 H264 V196 M208 60 H320 M264 196 H320 V60" />
@@ -212,12 +216,20 @@
               <text x="8" y="104" class="svg-code">products</text>
               <text x="8" y="176" class="svg-code">company-settings</text>
               <g text-anchor="middle">
-                <text x="208" y="36">先合商品</text>
-                <text x="320" y="36">再合設定</text>
-                <text x="264" y="223" class="svg-emphasis">合入最新 <tspan class="svg-code">main</tspan></text>
+                <text x="208" y="36">① 商品併入</text>
+                <text x="320" y="36">③ 設定併回</text>
+                <text x="264" y="232" class="svg-emphasis">② 合入最新 <tspan class="svg-code">main</tspan></text>
               </g>
             </svg>
-            <figcaption>時間從左往右。圓點代表提交，有外圈的圓點是合併提交。圖保留交接時的提交與後續合併。</figcaption>
+            <figcaption>
+              <p>照 ①、②、③ 往右看。小圓點是合併前的提交，帶外圈的圓點代表一次合併。<strong>帶外圈的圓點在哪一列，改動就合進那一列的分支。</strong></p>
+              <p><code>git merge X</code> 的意思是把 <code>X</code> 合進<strong>目前所在的分支</strong>。</p>
+              <ol>
+                <li><strong><code>products</code> → <code>main</code></strong>。在原本的 <code>accountable/</code> 資料夾（<code>main</code>）執行 <code>git merge --no-ff products</code>。</li>
+                <li><strong><code>main</code> → <code>company-settings</code></strong>。在公司設定的工作資料夾 <code>accountable-company-settings/</code> 執行 <code>git merge main</code>，把商品功能帶進來。兩項功能先在設定分支上一起驗。</li>
+                <li><strong><code>company-settings</code> → <code>main</code></strong>。檢查通過後，回到原本的 <code>accountable/</code> 資料夾（<code>main</code>），執行 <code>git merge --no-ff company-settings</code>。</li>
+              </ol>
+            </figcaption>
           </figure>
 
           <p>Git 停在 18 個有衝突的檔案。例如，兩邊都在前端的路由清單加了一條，一條通往商品，一條通往公司設定。解衝突的人得先理解兩邊的用途，把兩個入口都留下。解完這些，再跑一次檢查，就是開場亮紅燈的位置。</p>

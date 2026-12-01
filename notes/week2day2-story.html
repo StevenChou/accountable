@@ -196,7 +196,8 @@
 
         <section class="scene" id="merge" aria-labelledby="merge-title">
           <h2 id="merge-title">Git 停了一次，還有三件事它沒提醒</h2>
-          <p>兩項功能各自在分支上完成測試和審查，輪到阿哲合併（<strong lang="en">The Merge</strong>）。小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 的工作資料夾開終端機。</p>
+          <p>兩項功能各自在分支上完成測試和審查，輪到阿哲合併（<strong lang="en">The Merge</strong>）。小林的商品先合。當時 <code>main</code> 還停在兩人開工的起點，驗過的商品可以直接併入。輪到佳穎的設定時，<code>main</code> 已經多了商品功能。</p>
+          <p>阿哲先在 <code>company-settings</code> 的工作資料夾開終端機。「我們先把商品帶過來，兩項功能一起跑。碰到衝突，或是測試失敗，就先在設定分支修。」等兩項功能放在一起也能運作，他才會把驗過的結果合回 <code>main</code>。</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 384 244" role="img" aria-labelledby="history-title history-desc">
@@ -232,7 +233,7 @@
             </figcaption>
           </figure>
 
-          <p>Git 停在 18 個有衝突的檔案。例如，兩邊都在前端的路由清單加了一條，一條通往商品，一條通往公司設定。解衝突的人得先理解兩邊的用途，把兩個入口都留下。解完這些，再跑一次檢查，就是開場亮紅燈的位置。</p>
+          <p>把 <code>main</code> 合進設定分支時，Git 停在 18 個有衝突的檔案。例如，兩邊都在前端的路由清單加了一條，一條通往商品，一條通往公司設定。解衝突的人得先理解兩邊的用途，把兩個入口都留下。解完這些，再跑一次檢查，就是開場亮紅燈的位置。</p>
           <ol class="incidents">
             <li><strong>兩道資料庫升級都叫 <code>0004</code>。</strong> 各自接在 <code>0003</code> 後面時都能跑。合起來後，商品維持先做的 <code>0004</code>，公司設定改為接在它後面的 <code>0005</code>。</li>
             <li><strong>通知多了一條程式檢查規則。</strong> 商品審查修好了「上一位使用者的通知留給下一位看」的問題，改成統一走共用的通知方式。設定頁還用著原本的通知套件，合起來才被新規則擋下。</li>

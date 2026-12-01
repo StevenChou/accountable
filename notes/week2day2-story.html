@@ -176,10 +176,11 @@
 
         <section class="scene" id="review" aria-labelledby="review-title">
           <h2 id="review-title">「剛輸入的號碼，怎麼又變回去了？」</h2>
+          <p><strong>開工前</strong>，阿哲先問：「這份改動如果出錯，會影響誰？」公司設定上線後全隊都會用，裡面的資料日後也會帶進報價單和發票。他把這次改動列為<strong>中風險</strong>，決定採<strong>重點審查</strong>（<span lang="en">targeted review</span>）。</p>
           <p>佳穎在 <strong>Plan</strong> 和代理談妥 intent，在 <strong>Design</strong> 把「每個人都看得到同一份設定」寫進規格。到了 <strong>Build</strong>，代理依計畫做出表單和測試，佳穎檢查成果並提交。<strong>Test</strong> 時，她跑自動檢查，也打開瀏覽器，從選單進到設定頁，改一個值、存檔、再看一次。</p>
-          <p>到了 <strong>Deploy</strong>，另一個代理挑出她還沒試過的順序。先按下「儲存」，趁請求還在等回覆，再輸入新的電話號碼。回覆一到，剛才送出的資料把新號碼蓋掉了。佳穎補上會重現這個順序的測試，修到畫面能保留稍後輸入的號碼，等下一次儲存。</p>
+          <p>公司設定在自己的分支上通過測試後，佳穎進入 <strong>Deploy</strong>。她在<strong>併入 <code>main</code> 前</strong>請兩個代理幫忙審查。其中一個挑出她還沒試過的順序。先按下「儲存」，趁請求還在等回覆，再輸入新的電話號碼。回覆一到，剛才送出的資料把新號碼蓋掉了。佳穎補上會重現這個順序的測試，修到畫面能保留稍後輸入的號碼，等下一次儲存。</p>
+          <p>修好後，佳穎親自看實際改動（diff），核對設計、重要程式碼、資安和測試證據，再把驗過的版本交給阿哲準備合併。</p>
           <p>佳穎請代理寫公司設定，自己對交出的改動負責。這份改動的<strong>作者</strong>就是她。如果小林請她看商品功能，她會確認商品封存後能不能還原，也會看測試有沒有驗到這個情境。這時，小林是商品改動的作者，佳穎是<strong>審查者</strong>。阿哲交出共用程式的改動時是作者，檢查隊友的改動時是審查者。</p>
-          <p>開工前，阿哲就問過：「這份改動如果出錯，會影響誰？」公司設定上線後全隊都會用，裡面的資料日後也會帶進報價單和發票。他把這次改動列為<strong>中風險</strong>，採用<strong>重點審查</strong>（<span lang="en">targeted review</span>）。兩個代理先幫忙找問題，再由人看實際改動（diff），核對設計、重要程式碼、資安和測試證據。</p>
           <p>低風險的原型可以先看結果、抽查程式。遇到付款或病歷等高風險程式，可能需要由人逐行審查。團隊也會事先約定<strong>誰能核准合併</strong>。</p>
           <p>簡報用 <strong>Pull Request（PR）</strong> 來說明交接。在共用平台上，開發者用它把改動和驗證證據交給隊友，請他們審查並合併。Ed 這次在本機展示兩個分支怎麼合。兩項功能上線後，團隊實際使用、觀察問題，才走到 <strong>Maintain</strong>。</p>
           <details>
@@ -191,7 +192,7 @@
 
         <section class="scene" id="merge" aria-labelledby="merge-title">
           <h2 id="merge-title">Git 停了一次，還有三件事它沒提醒</h2>
-          <p>兩項功能各自驗過，輪到合併（<strong lang="en">The Merge</strong>）。小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 裡執行 <code>git merge main</code>，把剛進主分支的商品功能帶進來。這樣可以留在公司設定分支上，先驗兩邊放在一起的結果。</p>
+          <p>兩項功能各自在分支上完成測試和審查，輪到阿哲合併（<strong lang="en">The Merge</strong>）。小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 裡執行 <code>git merge main</code>，把剛進主分支的商品功能帶進來。這樣可以留在公司設定分支上，先驗兩邊放在一起的結果。</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 384 232" role="img" aria-labelledby="history-title history-desc">

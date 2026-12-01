@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-12-01｜新增 Week 2 Day 2 故事版
+
+- 以兩項功能各自通過檢查、整合後亮紅燈為開場，為初次接觸團隊開發的學員介紹共用準備、worktree 分工、審查和合併。頁面有三張依 Diagram Design 繪製的內嵌 SVG、可展開的情境題與 checkpoint 觀察練習。依簡報、講義與 checkpoint 紀錄撰寫，頁尾標示教學創作的姓名和對話。[Week 2 Day 2 故事版](../notes/week2day2-story.html)
+- 用 Chrome 直接離線開啟本機 HTML，停用 JavaScript，在 320、390、768 和 1280px 驗證章節連結、鍵盤操作、展開區塊與圖表文字。逐張目視手機和桌機的圖表。`UV_NO_CACHE=1 npm run check` 通過 40 項 Vitest、39 項 pytest 與 20 項 Playwright 測試。
+
 ## 2026-11-30｜修正看板拖放測試的偶發失敗
 
 - 現象：提交 Day 4 筆記後，Stop hook 的 `npm run check:quick` 有一項失敗，`frontend/test/pipeline.test.tsx` 的「移動遭後端拒絕時保留原位置並顯示原因」等不到錯誤訊息而逾時。那次提交沒有改到 `frontend/` 與 `backend/`。同一個測試檔單獨執行 10 次，10 次都通過。

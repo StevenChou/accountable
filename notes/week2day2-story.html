@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="跟著 Accountable 的三個角色，看兩項功能如何並行開發、審查與合併。" />
+    <title>兩個功能都過了，為什麼合在一起就壞了？｜AI SDLC Week 2 Day 2</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f6f2e9;
+        --ink: #202826;
+        --muted: #505851;
+        --rule: #c8c1b3;
+        --accent: #173c31;
+        --diagram-accent: #943f2d;
+        --diagram-wash: #f2ded3;
+        --terminal: #222c28;
+        --terminal-ink: #f6f2e9;
+        --terminal-rule: #5a665f;
+        --failure: #ffb5a0;
+        --serif: Georgia, "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+        --sans: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.85 var(--sans); }
+      a { color: var(--accent); text-underline-offset: 0.22em; }
+      a:hover { text-decoration-thickness: 2px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+      h1, h2, p, figure, ol, ul, dl, dd, blockquote { margin: 0; }
+      h1, h2 { font-family: var(--serif); text-wrap: balance; }
+      h1 { font-size: clamp(2.25rem, 4.75vw, 3.625rem); line-height: 1.2; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(1.7rem, 3.5vw, 2.55rem); line-height: 1.35; letter-spacing: -0.025em; }
+      code { font: 0.87em var(--mono); overflow-wrap: anywhere; }
+      .frame { width: min(100% - 2rem, 69rem); margin-inline: auto; }
+      .reading { width: min(100% - 2rem, 41rem); margin-inline: auto; }
+      .skip { position: absolute; inset: 0 auto auto 1rem; padding: 0.35rem 0.7rem; z-index: 1; }
+      .skip:not(:focus) { clip-path: inset(50%); }
+      .skip:focus { background: var(--paper); }
+
+      .masthead {
+        padding-block: 0.95rem;
+        border-bottom: 1px solid var(--rule);
+        color: var(--muted);
+        font-size: 0.83rem;
+        letter-spacing: 0.05em;
+      }
+      .masthead strong { margin-inline-end: 0.7rem; color: var(--ink); }
+      .opening { padding-block: clamp(2.5rem, 7vw, 6.25rem) clamp(2rem, 5vw, 3.6rem); }
+      .hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem); }
+      .hero p { margin-top: 1.35rem; max-width: 35rem; color: var(--muted); }
+      .results { background: var(--terminal); color: var(--terminal-ink); padding: clamp(0.9rem, 2.5vw, 1.65rem); }
+      .results > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.65rem; padding-block: 0.7rem; }
+      .results > div + div { border-top: 1px solid var(--terminal-rule); }
+      .results dt, .results dd { font-size: 0.88rem; }
+      .results dt { min-width: 0; }
+      .results code { font-size: 0.95em; }
+      .failure { color: var(--failure); font-weight: 700; }
+      .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
+      .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
+      .scene + .scene { border-top: 1px solid var(--rule); }
+      .scene > * + * { margin-top: 1rem; }
+      .dialogue { border-inline-start: 2px solid var(--accent); padding: 0.25rem 0 0.25rem 1rem; font-family: var(--serif); font-size: 1.23rem; }
+      .dialogue cite { display: block; margin-top: 0.35rem; color: var(--muted); font: 0.82rem/1.5 var(--sans); }
+      .diagram { margin-block: 1.65rem; }
+      .diagram svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
+      .diagram figcaption { max-width: 35rem; margin: 0.65rem auto 0; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
+      .diagram text { fill: var(--ink); font: 17px var(--sans); }
+      .diagram .svg-code { font-family: var(--mono); }
+      .diagram .svg-muted { fill: var(--muted); }
+      .diagram .svg-emphasis { font-weight: 700; }
+      .diagram .guide { stroke: var(--rule); stroke-width: 1; }
+      .diagram .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+      .diagram .node { fill: var(--paper); stroke: var(--muted); stroke-width: 1.25; }
+      .diagram .focus-node { fill: var(--diagram-wash); stroke: var(--diagram-accent); stroke-width: 1.75; }
+      .diagram .dot { fill: var(--ink); }
+      .diagram .ring { stroke: var(--muted); fill: var(--paper); stroke-width: 1.5; }
+      .diagram .focus-dot { fill: var(--diagram-accent); }
+      .diagram .focus-ring { stroke: var(--diagram-accent); fill: var(--diagram-wash); stroke-width: 1.75; }
+      .incidents { padding-inline-start: 1.35rem; }
+      .incidents li + li { margin-top: 0.5rem; }
+      details { border-block: 1px solid var(--rule); padding: 0.8rem 0.2rem; }
+      summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+      details p { margin-top: 0.65rem; }
+      .sources { border-top: 1px solid var(--rule); padding-block: 2rem 2.5rem; color: var(--muted); font-size: 0.875rem; }
+      .sources h2 { color: var(--ink); font: 700 1rem var(--sans); }
+      .sources h2 + p { margin-top: 0.55rem; }
+      .sources ul { padding-inline-start: 1.35rem; margin-top: 0.5rem; }
+      .sources ul + p { margin-top: 0.9rem; }
+
+      @media (max-width: 45rem) {
+        .hero { grid-template-columns: minmax(0, 1fr); }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <a class="skip" href="#story">跳到故事</a>
+    <header class="masthead frame"><strong>AI SDLC</strong> Week 2 Day 2</header>
+
+    <main id="story" tabindex="-1">
+      <header class="opening frame">
+        <div class="hero">
+          <div>
+            <h1>兩個功能都過了，<br />為什麼合在一起就壞了？</h1>
+            <p>商品功能的測試剛跑完。公司設定也驗過了。整合負責人把最新的共用版本帶進公司設定的分支，處理完 Git 標出的衝突，再跑一次檢查。這次，終端機亮了紅燈。</p>
+          </div>
+          <dl class="results" aria-label="三次檢查的結果">
+            <div><dt><code>products</code></dt><dd>通過</dd></div>
+            <div><dt><code>company-settings</code></dt><dd>通過</dd></div>
+            <div><dt>兩份改動合起來</dt><dd class="failure">失敗</dd></div>
+          </dl>
+        </div>
+      </header>
+
+      <nav class="chapters frame" aria-label="故事章節">
+        <a href="#two-tasks">兩張工作單</a>
+        <a href="#prepare">開工前</a>
+        <a href="#review">交給隊友</a>
+        <a href="#merge">合併之後</a>
+        <a href="#your-turn">換你接手</a>
+      </nav>
+
+      <article class="reading" aria-label="Accountable 的第一次團隊交付">
+        <section class="scene" id="two-tasks" aria-labelledby="two-tasks-title">
+          <h2 id="two-tasks-title">早上，桌上只有兩張工作單</h2>
+          <p>業務同事翻了兩封信，同一套服務居然報了兩個價。Accountable 已經能記下客戶和商機，卻還沒有一份大家都找得到的價目表。另一位同事指著報價單上的空格問：「公司地址、稅率和付款期限，下次該去哪裡找？」</p>
+          <p>小林接下<strong>商品</strong>，佳穎接下<strong>公司設定</strong>。兩人各寫一份 <em>intent</em>，說清楚這次要解決什麼、有哪些限制、要看到什麼才算完成。小林寫下「價格換算成整數分來存，封存的商品可以還原」。佳穎寫下「公司設定全員共用，後端也會拒絕超出範圍的稅率」。之後做報價單的人，就有兩處可以取用的資料。</p>
+        </section>
+
+        <section class="scene" id="prepare" aria-labelledby="prepare-title">
+          <h2 id="prepare-title">兩個人都想開工，負責人請他們等一下</h2>
+          <p>整合負責人阿哲讀完兩份 intent，指著同一段程式問：「商品和設定都要檢查輸入，也都要在儲存失敗時顯示錯誤。兩邊一起改這裡，等下要怎麼合？」他先把這些程式移到兩邊都能用的位置。接著讓每次測試使用自己的連接埠。這樣兩個人在同一台電腦上驗證功能，測試服務就不會搶同一個位置。</p>
+          <p>團隊用 Git 記錄版本，並把共用的主分支叫做 <code>main</code>。小林和佳穎從準備好的 <code>main</code> 各開一條分支，Git 會分別記錄他們的提交。每條分支在各自的 <strong>worktree</strong> 工作，也就是同一個 Git 專案裡各有一份工作資料夾。兩人可以同時改檔案、跑測試，最後由阿哲把驗過的成果併回主分支。</p>
+
+          <figure class="diagram">
+            <svg viewBox="0 0 384 312" role="img" aria-labelledby="handoff-title handoff-desc">
+              <title id="handoff-title">從準備主分支到接回兩個功能</title>
+              <desc id="handoff-desc">整合負責人先準備 main，商品與公司設定開發者各自在自己的 worktree 完成功能，再交回負責人驗證和合併。</desc>
+              <defs>
+                <marker id="handoff-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <path class="guide" d="M0 40 H384 M128 4 V308 M256 4 V308" fill="none" />
+              <g class="edge" marker-end="url(#handoff-arrow)">
+                <path d="M112 72 H312 Q320 72 320 80 V140" />
+                <path d="M112 92 H184 Q192 92 192 100 V140" />
+                <path d="M192 196 V256 Q192 264 184 264 H112" />
+                <path d="M320 196 V276 Q320 284 312 284 H112" />
+              </g>
+              <g text-anchor="middle">
+                <text x="64" y="26" class="svg-emphasis">整合負責人</text>
+                <text x="192" y="26" class="svg-emphasis">商品開發者</text>
+                <text x="320" y="26" class="svg-emphasis">設定開發者</text>
+                <rect class="node" x="8" y="56" width="104" height="52" rx="6" />
+                <text x="60" y="88">準備 <tspan class="svg-code">main</tspan></text>
+                <rect class="node" x="140" y="140" width="104" height="56" rx="6" />
+                <text x="192" y="164">做商品</text>
+                <text x="192" y="184" class="svg-code svg-muted">worktree</text>
+                <rect class="node" x="268" y="140" width="104" height="56" rx="6" />
+                <text x="320" y="164">做公司設定</text>
+                <text x="320" y="184" class="svg-code svg-muted">worktree</text>
+                <rect class="focus-node" x="8" y="248" width="104" height="52" rx="6" />
+                <text x="60" y="280" class="svg-emphasis">驗過再合併</text>
+              </g>
+            </svg>
+            <figcaption>中間兩格可以同時進行。Ed 在課程裡用一台電腦扮演這三個角色，兩位開發者各有自己的程式代理。</figcaption>
+          </figure>
+        </section>
+
+        <section class="scene" id="review" aria-labelledby="review-title">
+          <h2 id="review-title">「剛輸入的號碼，怎麼又變回去了？」</h2>
+          <p>佳穎在 <strong>Plan</strong> 和代理談妥 intent，在 <strong>Design</strong> 把「每個人都看得到同一份設定」寫進規格。到了 <strong>Build</strong>，代理依計畫做出表單和測試，佳穎檢查成果並提交。<strong>Test</strong> 時，她跑自動檢查，也打開瀏覽器，從選單進到設定頁，改一個值、存檔、再看一次。</p>
+          <p>到了 <strong>Deploy</strong>，另一個代理挑出她還沒試過的順序。先按下「儲存」，趁請求還在等回覆，再輸入新的電話號碼。回覆一到，剛才送出的資料把新號碼蓋掉了。佳穎補上會重現這個順序的測試，修到畫面能保留稍後輸入的號碼，等下一次儲存。</p>
+          <p>這堂課用兩個代理協助審查，再由人讀實際改了哪些程式（diff），也看測試證據。團隊可以在開工前議定<strong>要看多細</strong>和<strong>誰來核准</strong>。原型可以先看結果、抽查程式。要上線的功能值得細看設計、改動、安全和測試。出錯會造成重大損失的改動，可能需要逐行審查及多一位核准人。</p>
+          <p>簡報用 <strong>Pull Request（PR）</strong> 來說明交接。在共用平台上，開發者用它把改動和驗證證據交給隊友，請他們審查並合併。Ed 這次在本機展示兩個分支怎麼合。兩項功能上線後，團隊實際使用、觀察問題，才走到 <strong>Maintain</strong>。</p>
+        </section>
+
+        <section class="scene" id="merge" aria-labelledby="merge-title">
+          <h2 id="merge-title">Git 停了一次，還有三件事它沒提醒</h2>
+          <p>小林的商品先併入 <code>main</code>。輪到佳穎的設定時，阿哲先在 <code>company-settings</code> 裡執行 <code>git merge main</code>，把剛進主分支的商品功能帶進來。這樣可以留在公司設定分支上，先驗兩邊放在一起的結果。</p>
+
+          <figure class="diagram">
+            <svg viewBox="0 0 384 232" role="img" aria-labelledby="history-title history-desc">
+              <title id="history-title">兩個分支的合併順序</title>
+              <desc id="history-desc">商品先合進 main，接著公司設定把已有商品的 main 合進來，通過整合檢查後才合回 main。</desc>
+              <path class="edge" d="M40 60 H208 M96 124 H208 V60 M152 196 H264 M208 72 H264 V196 M208 60 H320 M264 196 H320 V60" />
+              <circle class="dot" cx="40" cy="60" r="5" />
+              <circle class="dot" cx="96" cy="124" r="5" />
+              <circle class="dot" cx="152" cy="196" r="5" />
+              <circle class="ring" cx="208" cy="60" r="12" />
+              <circle class="dot" cx="208" cy="60" r="5" />
+              <circle class="focus-ring" cx="264" cy="196" r="12" />
+              <circle class="focus-dot" cx="264" cy="196" r="5" />
+              <circle class="ring" cx="320" cy="60" r="12" />
+              <circle class="dot" cx="320" cy="60" r="5" />
+              <text x="8" y="36" class="svg-code">main</text>
+              <text x="8" y="104" class="svg-code">products</text>
+              <text x="8" y="176" class="svg-code">company-settings</text>
+              <g text-anchor="middle">
+                <text x="208" y="36">先合商品</text>
+                <text x="320" y="36">再合設定</text>
+                <text x="264" y="223" class="svg-emphasis">合入最新 <tspan class="svg-code">main</tspan></text>
+              </g>
+            </svg>
+            <figcaption>時間從左往右。圓點代表提交，有外圈的圓點是合併提交。圖保留交接時的提交與後續合併。</figcaption>
+          </figure>
+
+          <p>Git 停在 18 個有衝突的檔案。例如，兩邊都在前端的路由清單加了一條，一條通往商品，一條通往公司設定。解衝突的人得先理解兩邊的用途，把兩個入口都留下。解完這些，再跑一次檢查，就是開場亮紅燈的位置。</p>
+          <ol class="incidents">
+            <li><strong>兩道資料庫升級都叫 <code>0004</code>。</strong> 各自接在 <code>0003</code> 後面時都能跑。合起來後，商品維持先做的 <code>0004</code>，公司設定改為接在它後面的 <code>0005</code>。</li>
+            <li><strong>通知多了一條程式檢查規則。</strong> 商品審查修好了「上一位使用者的通知留給下一位看」的問題，改成統一走共用的通知方式。設定頁還用著原本的通知套件，合起來才被新規則擋下。</li>
+            <li><strong>儲存錯誤的共用函式也改了。</strong> 新版 <code>showSaveError</code> 要收到表單自己的通知函式。設定頁仍照舊方式呼叫，合起來才被型別檢查指出來。</li>
+          </ol>
+          <blockquote class="dialogue">
+            <p>「你那份昨天是綠的。我們現在跑的是兩份改動放在一起的版本。」</p>
+            <cite>阿哲，整合負責人</cite>
+          </blockquote>
+          <p>Ed 在合併流程中用 <code>npm run check:quick</code> 快速找問題。修好後，合在一起的版本也跑過完整的 <code>npm run check</code>。負責人這才把公司設定分支併回 <code>main</code>。</p>
+
+          <figure class="diagram">
+            <svg viewBox="0 0 384 330" role="img" aria-labelledby="checks-title checks-desc">
+              <title id="checks-title">第二項功能何時可以併回主分支</title>
+              <desc id="checks-desc">先合入最新 main 並解衝突，再跑整合檢查。如果失敗就修正並重驗，通過後才併回 main。</desc>
+              <defs>
+                <marker id="checks-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <g class="edge" marker-end="url(#checks-arrow)">
+                <path d="M120 68 V96" />
+                <path d="M120 140 V160" />
+                <path d="M184 200 H236" />
+                <path d="M120 240 V272" />
+                <path d="M48 294 H28 Q20 294 20 286 V126 Q20 118 28 118 H48" />
+              </g>
+              <g text-anchor="middle">
+                <rect class="node" x="40" y="12" width="160" height="56" rx="24" />
+                <text x="120" y="34">合入最新 <tspan class="svg-code">main</tspan></text>
+                <text x="120" y="58" class="svg-muted">並解衝突</text>
+                <rect class="node" x="48" y="96" width="144" height="44" rx="6" />
+                <text x="120" y="124">跑整合檢查</text>
+                <path class="focus-node" d="M120 160 L184 200 L120 240 L56 200 Z" />
+                <text x="120" y="206" class="svg-emphasis">結果？</text>
+                <text x="208" y="186" class="svg-muted">通過</text>
+                <text x="154" y="263" class="svg-muted">失敗</text>
+                <rect class="node" x="236" y="176" width="136" height="48" rx="24" />
+                <text x="304" y="206">合回 <tspan class="svg-code">main</tspan></text>
+                <rect class="node" x="48" y="272" width="144" height="44" rx="6" />
+                <text x="120" y="300">修正問題</text>
+              </g>
+            </svg>
+            <figcaption>出錯時留在公司設定分支上修，下一次檢查仍要包含兩邊的改動。</figcaption>
+          </figure>
+        </section>
+
+        <section class="scene" id="your-turn" aria-labelledby="your-turn-title">
+          <h2 id="your-turn-title">下一個交接的人是你</h2>
+          <p>你昨天把功能測過一遍，今天一早，隊友的功能先進了 <code>main</code>。你現在要把自己的成果交出去。哪一份程式的檢查結果，才足以讓你跟隊友說可以合併？</p>
+          <details>
+            <summary>看看整合負責人會怎麼做</summary>
+            <p>把最新的 <code>main</code> 合進你的分支。若 Git 標出衝突，先核對兩邊要保留的行為。然後在這份組合上跑團隊共用的檢查，確認兩項功能仍然能用，再交給負責人。昨天的結果可以說明當時那個分支的狀態。</p>
+          </details>
+          <p>這也解釋了為什麼團隊要共用規格、測試指令和審查規則，並用 CI 在推送程式後自動跑檢查。下次想知道代理有沒有讓團隊做得更好，可以一起看交付花了多久，以及上線後有多少缺陷需要修。</p>
+          <details>
+            <summary>到課程 checkpoint 看兩個時間點</summary>
+            <ul class="incidents">
+              <li><code>week2day2-intents</code> 停在開工前。從 <code>docs/changes/</code> 打開兩份 <code>intent.md</code>，每份找一條驗收條件。</li>
+              <li><code>week2day2-end</code> 已合併兩項功能。在本機範例環境看頂欄的商品列表，以及使用者縮寫選單裡的公司設定。回到 <code>docs/STATUS.md</code>，找設定分支的合併紀錄。</li>
+            </ul>
+            <p>啟動範例環境的步驟見原文講義。<code>npm run seed</code> 會替換本機資料庫的內容，適合在只放範例資料的環境練習。</p>
+          </details>
+        </section>
+      </article>
+    </main>
+
+    <footer class="sources reading" aria-labelledby="sources-title">
+      <h2 id="sources-title">講義與建置紀錄</h2>
+      <p>故事依 Ed Donner 的《AI SDLC W2D2》簡報、講者備註和課程紀錄改編。人物姓名、對話和工作現場為教學創作。兩項功能、審查案例與合併順序取自課程。</p>
+      <ul>
+        <li><a href="https://github.com/ed-donner/accountable/blob/main/course/instructions/week2day2.md">Day 2 原文講義與操作步驟</a></li>
+        <li><code>week2day2-intents</code> 的兩份 intent，以及 <code>week2day2-end</code> 的 <code>docs/STATUS.md</code> 公司設定合併紀錄</li>
+        <li><a href="https://diagramdesign.dev/#top">Diagram Design 圖型與設計規則</a></li>
+      </ul>
+      <p><a href="#top">回到開頭</a></p>
+    </footer>
+  </body>
+</html>

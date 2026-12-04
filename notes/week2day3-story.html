@@ -105,7 +105,7 @@
       </header>
 
       <nav class="chapters frame" aria-label="故事章節">
-        <a href="#three-tasks">三張工作單</a>
+        <a href="#three-tasks">三種單據</a>
         <a href="#prepare">準備與排隊</a>
         <a href="#merge">合併三個分支</a>
         <a href="#flaky">追查稅率</a>
@@ -115,15 +115,17 @@
 
       <article class="reading" aria-label="Accountable 的三項功能並行開發">
         <section class="scene" id="three-tasks" aria-labelledby="three-tasks-title">
-          <h2 id="three-tasks-title">一筆生意，三張工作單</h2>
-          <p>昨天，團隊替 Accountable 做了商品價目表和共用的公司設定。今天有位客戶想訂一套服務。業務想用價目表開<strong>報價單</strong>。客戶同意後，會計要開<strong>發票</strong>，再記下實際收到的款項。為了交付服務，公司也向供應商租了設備，要把對方寄來的<strong>帳單</strong>和付款期限記下來。</p>
-          <p>小林接報價，佳穎接發票與收款，怡君接供應商帳單。三人各寫一份 <em>intent</em>，約好要解決的問題和驗收條件。佳穎問代理要從哪裡讀起。它先看簡短的 <code>AGENTS.md</code>，循著 <code>docs/spec.md</code> 的索引讀發票規格，有需要時再查公司設定和共用規則。開發早期，她先跑發票相關的測試，準備交接時再跑完整檢查。</p>
+          <h2 id="three-tasks-title">一筆生意，三種單據</h2>
+          <p>有位客戶想在新會議室裝視訊設備，也希望裝好後有人教他們怎麼用。業務從昨天做好的價目表查到「到府安裝」和「操作教學」的價格，列在給客戶的<strong>報價單</strong>上。客戶確認報價後，會計依約開<strong>發票</strong>給客戶，等款項入帳時再登記。</p>
+          <p>施工時要把設備裝到天花板，公司因此向供應商租了升降台。這次是供應商寄來<strong>帳單</strong>，會計要記下公司該付多少租金、最晚哪天付。</p>
+          <p>Accountable 的開發團隊希望這些紀錄都能在系統裡查到，於是分成三項功能。小林做報價單，佳穎做發票與收款，怡君做供應商帳單。三人各寫一份 <em>intent</em>，約好要解決的問題和驗收條件。佳穎問代理要從哪裡讀起。它先看簡短的 <code>AGENTS.md</code>，循著 <code>docs/spec.md</code> 的索引讀發票規格，有需要時再查公司設定和共用規則。開發早期，她先跑發票相關的測試，準備交接時再跑完整檢查。</p>
         </section>
 
         <section class="scene" id="prepare" aria-labelledby="prepare-title">
           <h2 id="prepare-title">三個工作目錄，兩個測試名額</h2>
-          <p>整合負責人阿哲請代理先讀三份 intent，列出重複的工作。清單送來後，阿哲逐項看過並核准。報價和發票都要算稅、編文件號碼，他請代理在 <code>prepare</code> 分支先做好共用程式。報價和發票各自做 PDF，發票和帳單也各自加上儀表板的 Money 區塊，等功能都能用再一起整合。</p>
-          <p>測試也要先安排。課程在同一台電腦上扮演整個團隊，三組完整檢查一起搶資源時，曾有測試逾時。阿哲把測試調成一次最多兩組，再把準備工作合進 <code>main</code>。三人從這個版本各開自己的 worktree（工作目錄）和分支，改檔、測試和提交都在自己的目錄進行。</p>
+          <p>整合負責人阿哲請代理先讀三份 intent、規格和現有程式，列出至少兩項功能都需要新增或修改的部分。阿哲看過清單，決定哪些項目要先做，代理才在 <code>prepare</code> 分支動手。</p>
+          <p>有些程式已經有了，例如滑鼠移到圖表上時顯示數字的提示框，代理把它移到共用位置。有些得先寫，例如報價單和發票都要用的稅額計算和文件編號。PDF 則由報價和發票各自做，儀表板的 Money 區塊也由發票和帳單各自加上，留到功能合併後再整合。</p>
+          <p>課程在同一台電腦上扮演整個團隊，三組完整檢查一起跑時曾有測試逾時。阿哲也請代理把測試調成一次最多兩組。驗過準備工作後，阿哲把 <code>prepare</code> 合進 <code>main</code>。三位開發者從更新後的 <code>main</code> 各開一條分支和一個 worktree（工作目錄）。他們各自的目錄一開始就有這些共用程式。</p>
 
           <figure class="diagram">
             <svg viewBox="0 0 384 232" role="img" aria-labelledby="queue-title" aria-describedby="queue-desc">
@@ -286,7 +288,7 @@
 
     <footer class="sources reading" aria-labelledby="sources-title">
       <h2 id="sources-title">講義與建置紀錄</h2>
-      <p>改編自 Ed Donner 的 Day 3 講義、課程指南及 checkpoint 建置紀錄。人物、對話和設備租用的情境為教學創作。分支順序與測試結果取自 Ed 的建置紀錄。</p>
+      <p>改編自 Ed Donner 的 Day 3 講義、課程指南及 checkpoint 建置紀錄。人物、對話和會議室安裝案為教學創作。分支順序與測試結果取自 Ed 的建置紀錄。</p>
       <ul>
         <li><a href="week2day2-story.html">前一天的故事</a></li>
         <li><a href="week2day3.html">Day 3 完整筆記</a></li>

@@ -9,6 +9,9 @@
 - 補上阿哲核准共用項目、代理在 `prepare` 實作，以及三位開發者從更新後的 `main` 開工的順序。用圖表提示框和文件編號分別說明搬移既有程式與新增共用程式。[準備與排隊](../notes/week2day3-story.html#prepare)
 - 依學員回饋，改用三格圖呈現儲存後欄位依序顯示的稅率，縮短原因與修正的敘述，將測試次數和審查做法放進可展開的區塊。[稅率為什麼會跳回去](../notes/week2day3-story.html#flaky)
 - 在故事開頭列出大型程式庫的分工、測試證據與代理權限三項學習重點，方便學員把案例對到課程觀念。[Day 3 的三個重點](../notes/week2day3-story.html#takeaways-title)
+- 補上新代理如何用同一份規格索引與 intent 接手，以及放寬稅率測試會怎麼掩蓋畫面錯誤。展開區塊說明課堂建議的測試保護與獨立審查。用 Chrome 複驗四種寬度的離線版面、章節跳轉及鍵盤展開。[接手規格與驗收條件](../notes/week2day3-story.html#three-tasks) · [稅率測試的證據與審查](../notes/week2day3-story.html#flaky)
+- 補上代理提出分工與相依關係、阿哲核准先後順序，以及代理解衝突、修正並重跑檢查後由阿哲審查 diff 的流程。以現金流圖表和頂欄入口為例，並對照 Ed 的報價合併提交確認兩個入口都在。Chrome 已複驗四種寬度的離線版面和連結。[準備與排隊](../notes/week2day3-story.html#prepare) · [合併三個分支](../notes/week2day3-story.html#merge)
+- 依學員回饋改為圖解優先，按 Diagram Design 選型整理成九張內嵌 SVG。每節留一到兩段短文，將指令和驗收結果移進展開區塊。在 320、390、768、1280px 用 Chrome 離線核對圖中文字與連結，確認 Git 圖可局部用鍵盤捲動，並複驗跳到正文、章節導覽和六個展開區塊。完整檢查通過 99 項測試。[Day 3 圖解故事](../notes/week2day3-story.html)
 
 ## 2026-12-01｜新增 Week 2 Day 2 故事版
 

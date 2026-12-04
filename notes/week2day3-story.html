@@ -61,15 +61,21 @@
       .scene > * + * { margin-top: 1rem; }
       .diagram { margin-block: 1.65rem; }
       .diagram svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
+      .diagram-scroll { overflow-x: auto; }
+      .diagram .diagram-scroll svg { min-width: 40rem; max-width: none; }
+      .scroll-hint { display: none; color: var(--muted); font-size: 0.875rem; }
       .diagram figcaption { max-width: 35rem; margin: 0.65rem auto 0; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
-      .diagram text { fill: var(--ink); font: 17px var(--sans); }
+      .diagram text { fill: var(--ink); font: 19px var(--sans); }
       .diagram .svg-code { font-family: var(--mono); }
       .diagram .svg-muted { fill: var(--muted); }
       .diagram .svg-emphasis { font-weight: 700; }
       .diagram .guide { stroke: var(--rule); stroke-width: 1; fill: none; }
       .diagram .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+      .diagram .boundary { fill: rgba(32, 40, 38, 0.02); stroke: var(--muted); stroke-dasharray: 4 4; }
+      .diagram .edge-blocked { stroke: var(--diagram-accent); stroke-width: 2; fill: none; }
       .diagram .node { fill: var(--paper); stroke: var(--muted); stroke-width: 1.25; }
       .diagram .focus-node { fill: var(--diagram-wash); stroke: var(--diagram-accent); stroke-width: 1.75; }
+      .diagram .step-rail { fill: rgba(32, 40, 38, 0.06); }
       .diagram .dot { fill: var(--ink); }
       .diagram .merge-dot { stroke: var(--muted); stroke-width: 1.5; fill: var(--paper); }
       .diagram .incoming-dot { stroke: var(--diagram-accent); stroke-width: 1.75; fill: var(--diagram-wash); }
@@ -85,6 +91,16 @@
       @media (max-width: 45rem) {
         .hero { grid-template-columns: minmax(0, 1fr); }
       }
+
+      @media (max-width: 42rem) {
+        .scroll-hint { display: block; }
+      }
+
+      @media print {
+        .diagram-scroll { overflow: visible; }
+        .diagram .diagram-scroll svg { min-width: 0; }
+        .scroll-hint { display: none; }
+      }
     </style>
   </head>
   <body id="top">
@@ -96,7 +112,7 @@
         <div class="hero">
           <div>
             <h1>稅率明明存好了，<br />怎麼又跳回去？</h1>
-            <p>阿哲原本準備把發票功能合進 <code>main</code>。整合後的快速檢查剛通過，完整檢查卻在公司設定頁亮了紅燈。測試明明存了 8.5%，讀回來的稅率卻是 8.875%。</p>
+            <p>阿哲準備合併發票分支時，完整檢查亮了紅燈。稅率明明存成 8.5%，欄位卻短暫顯示 8.875%。</p>
           </div>
           <dl class="results" aria-label="同一項測試在三種跑法下的結果">
             <div><dt><code>npm run check:quick</code></dt><dd>通過</dd></div>
@@ -118,171 +134,403 @@
       <section class="takeaways reading" aria-labelledby="takeaways-title">
         <h2 id="takeaways-title">Day 3 的三個重點</h2>
         <ul>
-          <li><strong>大型程式庫的分工。</strong>讓代理從 <code>AGENTS.md</code> 找到規格索引，再讀這次需要的文件。多人開工前，先準備好會一起用到的程式。</li>
-          <li><strong>測試怎麼給出證據。</strong>分支帶入最新的 <code>main</code> 後再驗一次。遇到偶爾失敗的測試，先找出發生的時機，再寫一個能穩定重現的測試。</li>
-          <li><strong>代理的資安權限。</strong>只開放任務需要的檔案和工具，限制資料能送到哪裡。代理讀到的外部內容要當作資料看待。</li>
+          <li><strong>分工。</strong>讓代理找到相關規格，開工前先準備共用程式。</li>
+          <li><strong>測試。</strong>在合併後的程式上驗證，讓偶發錯誤能重現。</li>
+          <li><strong>資安。</strong>限制代理能讀的資料、能用的工具、能傳送的內容。</li>
         </ul>
       </section>
 
       <article class="reading" aria-label="Accountable 的三項功能並行開發">
         <section class="scene" id="three-tasks" aria-labelledby="three-tasks-title">
           <h2 id="three-tasks-title">一筆生意，三種單據</h2>
-          <p>有位客戶想在新會議室裝視訊設備，也希望裝好後有人教他們怎麼用。業務從昨天做好的價目表查到「到府安裝」和「操作教學」的價格，列在給客戶的<strong>報價單</strong>上。客戶確認報價後，會計依約開<strong>發票</strong>給客戶，等款項入帳時再登記。</p>
-          <p>施工時要把設備裝到天花板，公司因此向供應商租了升降台。這次是供應商寄來<strong>帳單</strong>，會計要記下公司該付多少租金、最晚哪天付。</p>
-          <p>Accountable 的開發團隊希望這些紀錄都能在系統裡查到，於是分成三項功能。小林做報價單，佳穎做發票與收款，怡君做供應商帳單。三人各寫一份 <em>intent</em>，約好要解決的問題和驗收條件。佳穎問代理要從哪裡讀起。它先看簡短的 <code>AGENTS.md</code>，循著 <code>docs/spec.md</code> 的索引讀發票規格，有需要時再查公司設定和共用規則。開發早期，她先跑發票相關的測試，準備交接時再跑完整檢查。</p>
+          <p>客戶想在新會議室裝視訊設備，也要有人教他們操作。公司接下案子，另外向供應商租升降台施工。</p>
+
+          <figure class="diagram">
+            <!-- Diagram Design: Swimlane. Each step sits with the party who performs it. -->
+            <svg viewBox="0 0 384 392" role="img" aria-labelledby="orders-title" aria-describedby="orders-desc">
+              <title id="orders-title">三種單據是誰開給誰的？</title>
+              <desc id="orders-desc">公司給客戶報價單，客戶確認後公司開發票。客戶付錢給公司，公司登記收款。供應商另寄租金帳單給公司，公司記下應付金額和期限。</desc>
+              <defs>
+                <marker id="orders-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <path class="guide" d="M4 36 H380 M132 4 V388 M252 4 V388" />
+              <g class="edge" marker-end="url(#orders-arrow)">
+                <path d="M144 70 H76 Q68 70 68 78 V108" />
+                <path d="M120 132 H184 Q192 132 192 140 V172" />
+                <path d="M144 196 H76 Q68 196 68 204 V236" />
+                <path d="M68 284 V344 Q68 352 76 352 H144" />
+                <path d="M264 260 H240" />
+              </g>
+              <g text-anchor="middle">
+                <text class="svg-emphasis" x="68" y="26">客戶</text>
+                <text class="svg-emphasis" x="192" y="26">公司</text>
+                <text class="svg-emphasis" x="316" y="26">供應商</text>
+                <rect class="node" x="144" y="48" width="96" height="44" rx="6" />
+                <text x="192" y="77">開報價單</text>
+                <rect class="node" x="16" y="108" width="104" height="48" rx="6" />
+                <text x="68" y="139">確認報價</text>
+                <rect class="node" x="144" y="172" width="96" height="48" rx="6" />
+                <text x="192" y="203">開發票</text>
+                <rect class="node" x="16" y="236" width="104" height="48" rx="6" />
+                <text x="68" y="267">付給公司</text>
+                <rect class="focus-node" x="264" y="236" width="104" height="48" rx="6" />
+                <text x="316" y="267">寄租金帳單</text>
+                <rect class="node" x="144" y="236" width="96" height="48" rx="6" />
+                <text x="192" y="267">記應付款</text>
+                <rect class="node" x="144" y="328" width="96" height="48" rx="6" />
+                <text x="192" y="359">登記收款</text>
+              </g>
+            </svg>
+            <figcaption>小林做報價單，佳穎做發票與收款，怡君做供應商帳單。</figcaption>
+          </figure>
+
+          <p>三人各寫一份 intent，記下要解決的問題和驗收條件。佳穎請代理只讀這次需要的文件。</p>
+          <figure class="diagram">
+            <!-- Diagram Design: Tree. The intent and the product specification are separate sources. -->
+            <svg viewBox="0 0 384 284" role="img" aria-labelledby="repo-title" aria-describedby="repo-desc">
+              <title id="repo-title">新代理接手發票工作時去哪裡找資料？</title>
+              <desc id="repo-desc">一條路從 AGENTS.md 找到 docs/spec.md 的規格索引，再讀發票與需要的共用規格。另一條路讀這次變更的發票 intent，核對驗收條件。</desc>
+              <path class="edge" d="M192 52 V68 M100 68 H284 M100 68 V84 M284 68 V84 M100 132 V156 M284 132 V156 M100 204 V228" />
+              <g text-anchor="middle">
+                <rect class="node" x="108" y="8" width="168" height="44" rx="6" />
+                <text x="192" y="37" class="svg-emphasis">新代理接手發票</text>
+                <rect class="node" x="16" y="84" width="168" height="48" rx="6" />
+                <text x="100" y="115" class="svg-code">AGENTS.md</text>
+                <rect class="node" x="200" y="84" width="168" height="48" rx="6" />
+                <text x="284" y="115">發票 intent</text>
+                <rect class="node" x="16" y="156" width="168" height="48" rx="6" />
+                <text x="100" y="187" class="svg-code">docs/spec.md</text>
+                <rect class="node" x="200" y="156" width="168" height="48" rx="6" />
+                <text x="284" y="187">驗收條件</text>
+                <rect class="focus-node" x="16" y="228" width="168" height="48" rx="6" />
+                <text x="100" y="259">發票與共用規格</text>
+              </g>
+            </svg>
+            <figcaption>換一個代理也查得到同一套約定。佳穎開發時先跑相關測試，交接前再跑完整檢查。</figcaption>
+          </figure>
         </section>
 
         <section class="scene" id="prepare" aria-labelledby="prepare-title">
           <h2 id="prepare-title">三個工作目錄，兩個測試名額</h2>
-          <p>整合負責人阿哲請代理先讀三份 intent、規格和現有程式，列出至少兩項功能都需要新增或修改的部分。阿哲看過清單，決定哪些項目要先做，代理才在 <code>prepare</code> 分支動手。</p>
-          <p>有些程式已經有了，例如滑鼠移到圖表上時顯示數字的提示框，代理把它移到共用位置。有些得先寫，例如報價單和發票都要用的稅額計算和文件編號。PDF 則由報價和發票各自做，儀表板的 Money 區塊也由發票和帳單各自加上，留到功能合併後再整合。</p>
-          <p>課程在同一台電腦上扮演整個團隊，三組完整檢查一起跑時曾有測試逾時。阿哲也請代理把測試調成一次最多兩組。驗過準備工作後，阿哲把 <code>prepare</code> 合進 <code>main</code>。三位開發者從更新後的 <code>main</code> 各開一條分支和一個 worktree（工作目錄）。他們各自的目錄一開始就有這些共用程式。</p>
+          <p>阿哲請代理找出哪些工作必須先做、哪些能一起做。報價單和發票要用同一套稅額計算與文件編號，這兩項就先做成共用程式。</p>
 
           <figure class="diagram">
+            <!-- Diagram Design: Swimlane. The focal handoff is human approval of the work order. -->
+            <svg viewBox="0 0 384 392" role="img" aria-labelledby="handoff-title" aria-describedby="handoff-desc">
+              <title id="handoff-title">代理提出分工，阿哲核准後才動手</title>
+              <desc id="handoff-desc">代理讀三份 intent、規格與現有程式，提出共用項目、相依關係和可並行的工作。阿哲核准順序，代理在 prepare 分支實作，阿哲驗過才合回 main。</desc>
+              <defs>
+                <marker id="handoff-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <path class="guide" d="M4 36 H380 M192 4 V388" />
+              <g class="edge" marker-end="url(#handoff-arrow)">
+                <path d="M92 88 V112" />
+                <path d="M172 142 H284 Q292 142 292 150 V188" />
+                <path d="M212 210 H100 Q92 210 92 218 V264" />
+                <path d="M172 288 H284 Q292 288 292 296 V340" />
+              </g>
+              <g text-anchor="middle">
+                <text x="92" y="26" class="svg-emphasis">代理</text>
+                <text x="292" y="26" class="svg-emphasis">阿哲</text>
+                <rect class="node" x="12" y="44" width="160" height="44" rx="6" />
+                <text x="92" y="73">讀三份 intent</text>
+                <rect class="node" x="12" y="112" width="160" height="60" rx="6" />
+                <text x="92" y="136">提出分工</text>
+                <text x="92" y="160" class="svg-muted">共用／相依／並行</text>
+                <rect class="focus-node" x="212" y="188" width="160" height="44" rx="6" />
+                <text x="292" y="217" class="svg-emphasis">核准先後順序</text>
+                <rect class="node" x="12" y="264" width="160" height="48" rx="6" />
+                <text x="92" y="295"><tspan class="svg-code">prepare</tspan> 實作</text>
+                <rect class="node" x="212" y="340" width="160" height="44" rx="6" />
+                <text x="292" y="369">驗過再合入 <tspan class="svg-code">main</tspan></text>
+              </g>
+            </svg>
+            <figcaption>三位開發者從更新後的 <code>main</code> 各開一個 worktree。共用程式在開工前就準備好了。</figcaption>
+          </figure>
+
+          <p>Ed 用一台電腦扮演整個團隊。三組完整檢查一起跑曾經逾時，於是一次只開兩個測試名額。</p>
+          <figure class="diagram">
+            <!-- Diagram Design: Fan-in queue, with the waiting third run as the focal outcome. -->
             <svg viewBox="0 0 384 232" role="img" aria-labelledby="queue-title" aria-describedby="queue-desc">
               <title id="queue-title">三組測試共用兩個名額</title>
-              <desc id="queue-desc">第一、第二組取得名額，第三組等待。等其中一個名額空出來，第三組即可開始。</desc>
+              <desc id="queue-desc">第一、第二組取得名額，第三組排隊。等任一組釋出名額，第三組即可開始。</desc>
               <defs>
                 <marker id="queue-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
                   <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
                 </marker>
               </defs>
               <g class="edge" marker-end="url(#queue-arrow)">
-                <path d="M64 54 V88" />
-                <path d="M192 54 V88" />
-                <path d="M320 54 V88" />
-                <path d="M320 144 V157 Q320 167 310 167 H202 Q192 167 192 177 V184" />
+                <path d="M64 52 V84" />
+                <path d="M192 52 V84" />
+                <path d="M320 52 V84" />
+                <path d="M320 144 V156 Q320 164 312 164 H200 Q192 164 192 172 V184" />
               </g>
               <g text-anchor="middle">
-                <rect class="node" x="9" y="10" width="110" height="44" rx="6" />
-                <rect class="node" x="137" y="10" width="110" height="44" rx="6" />
-                <rect class="node" x="265" y="10" width="110" height="44" rx="6" />
-                <text x="64" y="38">第一組</text>
-                <text x="192" y="38">第二組</text>
-                <text x="320" y="38">第三組</text>
-                <rect class="node" x="9" y="88" width="110" height="56" rx="6" />
-                <rect class="node" x="137" y="88" width="110" height="56" rx="6" />
-                <rect class="focus-node" x="265" y="88" width="110" height="56" rx="6" />
-                <text x="64" y="111">名額一</text>
-                <text x="64" y="132" class="svg-muted">執行中</text>
-                <text x="192" y="111">名額二</text>
-                <text x="192" y="132" class="svg-muted">執行中</text>
-                <text x="320" y="122" class="svg-emphasis">排隊等待</text>
-                <rect class="node" x="67" y="184" width="250" height="42" rx="6" />
-                <text x="192" y="211">空出一個名額，第三組開始</text>
+                <rect class="node" x="8" y="8" width="112" height="44" rx="6" />
+                <rect class="node" x="136" y="8" width="112" height="44" rx="6" />
+                <rect class="node" x="264" y="8" width="112" height="44" rx="6" />
+                <text x="64" y="37">第一組</text>
+                <text x="192" y="37">第二組</text>
+                <text x="320" y="37">第三組</text>
+                <rect class="node" x="8" y="84" width="112" height="60" rx="6" />
+                <rect class="node" x="136" y="84" width="112" height="60" rx="6" />
+                <rect class="focus-node" x="264" y="84" width="112" height="60" rx="6" />
+                <text x="64" y="109">名額一</text>
+                <text x="64" y="133" class="svg-muted">執行中</text>
+                <text x="192" y="109">名額二</text>
+                <text x="192" y="133" class="svg-muted">執行中</text>
+                <text x="320" y="121" class="svg-emphasis">排隊等待</text>
+                <rect class="node" x="64" y="184" width="256" height="40" rx="6" />
+                <text x="192" y="211">有空位，第三組再開始</text>
               </g>
             </svg>
-            <figcaption>圖示以開始等待的先後排序。三個 worktree 各有自己的程式和測試環境，執行時仍共用同一台電腦的資源。</figcaption>
+            <figcaption>三人可以同時開發。等待的是第三組測試。</figcaption>
           </figure>
+          <details>
+            <summary>看看哪些共用工作留到下午</summary>
+            <p>圖表提示框先移到共用位置。報價與發票各做自己的 PDF，發票與帳單各做自己的 Money 區塊，等功能合併後再整合。</p>
+          </details>
         </section>
 
         <section class="scene" id="merge" aria-labelledby="merge-title">
           <h2 id="merge-title">Git 合完，還得驗一次</h2>
-          <p>阿哲在當時的 <code>main</code> 留下 <code>before-erp</code> 標籤，方便日後回頭審查。怡君的 <code>bills</code> 最先完成，阿哲把它合進 <code>main</code>。輪到小林時，他先在 <code>quotes</code> 分支把已有帳單的 <code>main</code> 合進來。輪到佳穎時，她也先在 <code>invoices</code> 分支帶進已有帳單和報價的 <code>main</code>。</p>
+          <p>帳單功能最先完成。阿哲先用 <code>before-erp</code> 標記當時的 <code>main</code>，方便日後一起審查三項功能。</p>
 
           <figure class="diagram">
-            <svg viewBox="0 0 384 267" role="img" aria-labelledby="merge-order-title" aria-describedby="merge-order-desc">
-              <title id="merge-order-title">帳單、報價與發票依完成順序合回 main</title>
-              <desc id="merge-order-desc">帳單先併入 main。報價分支合入已有帳單的 main，驗過才合回。發票分支合入已有帳單和報價的 main，驗過才合回。</desc>
-              <g class="guide">
-                <path d="M98 52 H372 M98 112 H372 M98 172 H372 M98 232 H372" />
-              </g>
-              <g class="edge">
-                <path d="M98 52 H370 M107 52 L115 112 H123 L150 52 M107 52 L122 172 H220 L252 52 M107 52 L131 232 H330 L367 52" />
-                <path d="M155 52 L198 172 M260 52 L301 232" />
-              </g>
-              <g class="svg-code">
-                <text x="8" y="58">main</text>
-                <text x="8" y="118">bills</text>
-                <text x="8" y="178">quotes</text>
-                <text x="8" y="238">invoices</text>
-              </g>
-              <g text-anchor="middle">
-                <text x="150" y="29">① 帳單</text>
-                <text x="252" y="29">② 報價</text>
-                <text x="338" y="29">③ 發票</text>
-              </g>
-              <circle class="dot" cx="107" cy="52" r="4" />
-              <circle class="dot" cx="123" cy="112" r="4" />
-              <circle class="merge-dot" cx="150" cy="52" r="6" />
-              <circle class="incoming-dot" cx="198" cy="172" r="7" />
-              <circle class="merge-dot" cx="252" cy="52" r="6" />
-              <circle class="incoming-dot" cx="301" cy="232" r="7" />
-              <circle class="merge-dot" cx="367" cy="52" r="6" />
-              <text x="301" y="258" class="svg-muted" text-anchor="middle">先合入最新 main</text>
-            </svg>
-            <figcaption>時間由左往右。圖中兩個淡紅色圓點是把最新的 <code>main</code> 合進功能分支的時刻。檢查通過後，才回到 <code>main</code> 把該分支合進去。</figcaption>
+            <!-- Diagram Design: Git graph. The window shows each feature from its first illustrated commit. -->
+            <p class="scroll-hint">向右捲動查看完整分支圖。</p>
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="合併順序圖，可水平捲動">
+              <svg viewBox="0 0 640 320" role="img" aria-labelledby="merge-order-title" aria-describedby="merge-order-desc">
+                <title id="merge-order-title">三項功能如何依序進入 main？</title>
+                <desc id="merge-order-desc">before-erp 標記第一項合併前的 main。帳單先合併，報價帶入已有帳單的 main 後再合併，發票帶入已有報價與帳單的 main、修好稅率問題後才合回 main。</desc>
+                <path class="guide" d="M96 44 V64" />
+                <g class="edge">
+                  <path d="M200 140 H252 V68" />
+                  <path d="M200 212 H408 V68" />
+                  <path d="M200 284 H616 V68" />
+                  <path d="M252 68 H304 V212" />
+                  <path d="M408 68 H460 V284" />
+                  <path d="M96 68 H252 M304 68 H408 M460 68 H616" />
+                </g>
+                <g class="svg-code">
+                  <text x="8" y="75">main</text>
+                  <text x="8" y="147">bills</text>
+                  <text x="8" y="219">quotes</text>
+                  <text x="8" y="291">invoices</text>
+                </g>
+                <g text-anchor="middle">
+                  <rect class="node" x="32" y="12" width="128" height="32" rx="4" />
+                  <text x="96" y="34" class="svg-code">before-erp</text>
+                  <text x="252" y="34">帳單併入</text>
+                  <text x="408" y="34">報價併入</text>
+                  <text x="580" y="34">發票併入</text>
+                  <text x="460" y="310" class="svg-muted">帶入最新 main</text>
+                </g>
+                <circle class="dot" cx="96" cy="68" r="4" />
+                <circle class="dot" cx="200" cy="140" r="4" />
+                <circle class="dot" cx="200" cy="212" r="4" />
+                <circle class="dot" cx="200" cy="284" r="4" />
+                <circle class="merge-dot" cx="252" cy="68" r="8" />
+                <circle class="incoming-dot" cx="304" cy="212" r="8" />
+                <circle class="merge-dot" cx="408" cy="68" r="8" />
+                <circle class="incoming-dot" cx="460" cy="284" r="8" />
+                <circle class="dot" cx="512" cy="284" r="4" />
+                <circle class="merge-dot" cx="616" cy="68" r="8" />
+                <circle class="dot" cx="252" cy="68" r="3.5" />
+                <circle class="dot" cx="304" cy="212" r="3.5" />
+                <circle class="dot" cx="408" cy="68" r="3.5" />
+                <circle class="dot" cx="460" cy="284" r="3.5" />
+                <circle class="dot" cx="616" cy="68" r="3.5" />
+              </svg>
+            </div>
+            <figcaption>兩個淡紅圓點是把最新的 <code>main</code> 帶進功能分支。整合、修正和檢查都在那條分支先完成。</figcaption>
           </figure>
 
-          <p>報價分支有一個 Git 沒標出來的問題。帳單和報價各自新增了下一份資料庫變更（migration），編號都叫 <code>0007</code>。兩份檔案名稱不同，Git 能把它們放在一起，migration 的檢查卻發現版本紀錄分成兩條路。團隊調整報價的 migration，讓它接在帳單之後，再跑檢查確認兩者都能用。</p>
-          <p>代理可以幫忙解衝突，阿哲會看合併後的改動和測試結果，確認先前的功能也還能運作。他讓團隊在接收 <code>main</code> 的功能分支上跑 <code>npm run check:quick</code>，接著跑含端對端測試的 <code>npm run check</code>。就在發票分支跑完整檢查時，開頭那項稅率測試失敗了。</p>
+          <figure class="diagram">
+            <!-- Diagram Design: Flowchart. A failed check returns to the test on the same branch. -->
+            <svg viewBox="0 0 384 420" role="img" aria-labelledby="merge-check-title" aria-describedby="merge-check-desc">
+              <title id="merge-check-title">功能分支帶入 main 後，何時可以合回？</title>
+              <desc id="merge-check-desc">代理讀兩份 intent，解衝突時保留兩邊功能，先跑快速檢查，再跑完整檢查。失敗就在同一個分支修正後重跑。通過後由阿哲看 diff 及檢查結果，才合回 main。</desc>
+              <defs>
+                <marker id="merge-check-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <g class="edge" marker-end="url(#merge-check-arrow)">
+                <path d="M128 56 V80" />
+                <path d="M128 136 V164" />
+                <path d="M128 220 V244" />
+                <path d="M128 328 V360" />
+                <path d="M52 384 H24 Q16 384 16 376 V200 Q16 192 24 192 H44" />
+                <path d="M208 286 H288 Q296 286 296 294 V304" />
+                <path d="M296 352 V372" />
+              </g>
+              <g text-anchor="middle">
+                <rect class="node" x="44" y="8" width="168" height="48" rx="6" />
+                <text x="128" y="39">讀兩份 intent</text>
+                <rect class="node" x="44" y="80" width="168" height="56" rx="6" />
+                <text x="128" y="100">代理解衝突</text>
+                <text x="128" y="128">保留兩邊功能</text>
+                <rect class="node" x="44" y="164" width="168" height="56" rx="6" />
+                <text x="128" y="184">先跑快速檢查</text>
+                <text x="128" y="212">再跑完整檢查</text>
+                <path class="node" d="M128 244 L208 286 L128 328 L48 286 Z" />
+                <text x="128" y="293">都通過？</text>
+                <text x="160" y="352" class="svg-muted">失敗</text>
+                <text x="246" y="274" class="svg-muted">通過</text>
+                <rect class="node" x="52" y="360" width="152" height="48" rx="6" />
+                <text x="128" y="391">修好後重跑</text>
+                <rect class="focus-node" x="224" y="304" width="144" height="48" rx="6" />
+                <text x="296" y="335" class="svg-emphasis">阿哲看 diff</text>
+                <rect class="node" x="224" y="372" width="144" height="40" rx="20" />
+                <text x="296" y="399">合回 <tspan class="svg-code">main</tspan></text>
+              </g>
+            </svg>
+            <figcaption>阿哲對照兩份 intent，確認頂欄新增報價入口，也保有帳單入口。</figcaption>
+          </figure>
+          <p>輪到發票分支跑完整檢查時，開頭那項稅率測試失敗了。</p>
+          <details>
+            <summary>看看合併檢查的指令和實際改動</summary>
+            <p>在帶入 <code>main</code> 的功能分支上先跑 <code>npm run check:quick</code>，再跑含端對端測試的 <code>npm run check</code>。</p>
+            <p>帳單與報價的資料庫變更（migration）起初都編為 <code>0007</code>。Git 合進了兩份檔案，檢查才發現版本紀錄分岔。團隊把報價的 migration 改為 <code>0008</code>，接在帳單後再驗一次。</p>
+            <p>在 <code>quotes</code> 分支用 <code>git diff main HEAD</code> 看待合併的改動。三項都合完後，在包含三項功能的審查分支用 <code>git diff before-erp HEAD</code> 看整批變更。</p>
+          </details>
         </section>
 
         <section class="scene" id="flaky" aria-labelledby="flaky-title">
           <h2 id="flaky-title">稅率為什麼會跳回去？</h2>
-          <p>阿哲把失敗的測試紀錄交給代理。「先記下儲存後畫面顯示過的數字，找到原因再改。」</p>
+          <p>「先記下儲存後畫面顯示過的數字，找到原因再改。」阿哲把失敗紀錄交給代理。</p>
 
           <figure class="diagram">
-            <svg viewBox="0 0 384 96" role="img" aria-labelledby="rate-title" aria-describedby="rate-desc">
-              <title id="rate-title">按下儲存後，稅率欄位的變化</title>
-              <desc id="rate-desc">由左往右，儲存後欄位先顯示 8.5%，短暫跳回 8.875%，等頁面更新後又顯示 8.5%。</desc>
-              <defs>
-                <marker id="rate-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
-                </marker>
-              </defs>
-              <g class="edge" marker-end="url(#rate-arrow)">
-                <path d="M118 48 H135" />
-                <path d="M248 48 H265" />
-              </g>
+            <!-- Diagram Design: Steps. One rail shows order; the brief old value is focal. -->
+            <svg viewBox="0 0 384 140" role="img" aria-labelledby="rate-title" aria-describedby="rate-desc">
+              <title id="rate-title">修正前，儲存後的稅率欄位怎麼變？</title>
+              <desc id="rate-desc">第一步，表單顯示已儲存的 8.5%。第二步，表單誤用設定頁尚未更新的資料，短暫顯示 8.875%。第三步，設定頁更新後恢復 8.5%。測試讀到第二步才會失敗。</desc>
+              <path class="guide" d="M4 64 H380 M4 108 H380" />
+              <rect class="step-rail" x="4" y="64" width="124" height="44" />
+              <rect class="focus-node" x="128" y="64" width="128" height="44" />
+              <rect class="step-rail" x="256" y="64" width="124" height="44" />
               <g text-anchor="middle">
-                <rect class="node" x="6" y="10" width="112" height="76" rx="6" />
-                <text x="62" y="39">剛存好</text>
-                <text x="62" y="65" class="svg-code">8.5%</text>
-                <rect class="focus-node" x="136" y="10" width="112" height="76" rx="6" />
-                <text x="192" y="39" class="svg-emphasis">跳回舊值</text>
-                <text x="192" y="65" class="svg-code">8.875%</text>
-                <rect class="node" x="266" y="10" width="112" height="76" rx="6" />
-                <text x="322" y="39">頁面更新</text>
-                <text x="322" y="65" class="svg-code">8.5%</text>
+                <text x="192" y="23" class="svg-emphasis">修正前</text>
+                <text x="66" y="54">剛存好</text>
+                <text x="192" y="54" class="svg-emphasis">跳回舊值</text>
+                <text x="318" y="54">頁面更新</text>
+                <text x="66" y="93" class="svg-code">8.5%</text>
+                <text x="192" y="93" class="svg-code svg-emphasis">8.875%</text>
+                <text x="318" y="93" class="svg-code">8.5%</text>
               </g>
             </svg>
-            <figcaption>測試讀到中間的舊值，就會失敗。</figcaption>
+            <figcaption>設定頁更新較慢，表單短暫用回舊資料。測試若剛好在中間讀取欄位，就會失敗。</figcaption>
           </figure>
 
-          <p>8.5% 已經存好了。表單先收到儲存結果，設定頁卻晚一點才更新。這段空檔，表單又拿設定頁上還沒更新的資料填了一次，欄位才會跳回舊稅率。</p>
-          <p>佳穎先用一個測試故意延後頁面更新，讓它每次都能抓到舊稅率。接著請代理修正表單，等設定頁真的有新資料時才用它更新欄位。完整檢查通過後，阿哲才把發票分支合回 <code>main</code>。</p>
+          <p>佳穎讓測試故意延後頁面更新，就能每次抓到舊值。修正後，欄位持續顯示 8.5%。完整檢查通過才合回 <code>main</code>。</p>
           <details>
             <summary>看看測試的證據與審查做法</summary>
-            <p>Ed 追蹤了原測試的 301 次執行。欄位每次都短暫跳回舊值，其中 20 次剛好被測試讀到。新測試在修正前 50 次全失敗，修正後 50 次全通過。</p>
-            <p>課堂建議先由人確認測試能抓到錯誤，核准後再保護測試檔。也可以請另一位審查者對照 intent，確認測試涵蓋了該驗的行為。</p>
+            <p>原測試只有剛好讀到 8.875% 才會失敗。Ed 追蹤了 301 次，欄位每次都跳回舊值，其中只有 20 次被讀到。新測試修正前 50 次全失敗，修正後 50 次全通過。</p>
+            <p>如果讓測試接受儲存後顯示 8.875%，它就會放行有問題的畫面。課堂建議先由人確認新測試能抓到錯誤，再用 hook 保護核准的測試。也可以請另一個模型在新工作階段對照 intent 審查。</p>
           </details>
         </section>
 
         <section class="scene" id="afternoon" aria-labelledby="afternoon-title">
           <h2 id="afternoon-title">下午的五項工作，有一項要等</h2>
-          <p>阿哲開始把應收和應付放進同一個 Money 區塊。其他工作同時展開。有人把三項功能放在一起審查，找重複的程式和交界處的錯誤。有人準備合併報價和發票的 PDF 程式。另一人整理範例資料，讓同一筆生意可以從報價一路看到收款。負責現金流圖表的人先規劃，等新版 Money 區塊合併後才開始做圖表。</p>
-          <p>重構 PDF 的人先寫 <em lang="en">characterization tests</em>，把現有輸出記下來。他發現報價單換成發票的版型後，有五項測試的預期結果要更新，於是先請阿哲確認。之後每改一小步就跑測試，到最後，63 項照原本的預期通過，發票 PDF 逐位元組相同，報價單則換成約定的版型。</p>
-          <p>收工前，現金流圖放到了 Money 區塊的最上方。業務可以看過去 12 個月實收了多少、付了多少，以及接下來 3 個月的預測。團隊再用一份全新的範例資料，在亮色和暗色模式逐頁查看。</p>
+          <p>三項功能合進去後，團隊開始整理畫面、審查實作，也準備做現金流圖表。</p>
+
+          <figure class="diagram">
+            <!-- Diagram Design: Dependency graph. Cash flow implementation has two prerequisites. -->
+            <svg viewBox="0 0 384 284" role="img" aria-labelledby="afternoon-work-title" aria-describedby="afternoon-work-desc">
+              <title id="afternoon-work-title">哪一項下午的工作要等？</title>
+              <desc id="afternoon-work-desc">Money 區塊整合、現金流規劃、聯合審查、PDF 重構及範例資料可以同步開始。現金流圖表要等規劃完成且新版 Money 區塊合併後，才能實作。</desc>
+              <defs>
+                <marker id="afternoon-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <g class="edge" marker-end="url(#afternoon-arrow)">
+                <path d="M96 100 V124 Q96 132 104 132 H148 Q156 132 156 140 V156" />
+                <path d="M288 100 V124 Q288 132 280 132 H236 Q228 132 228 140 V156" />
+              </g>
+              <g text-anchor="middle">
+                <text x="192" y="24" class="svg-emphasis">可以同時開始</text>
+                <rect class="node" x="16" y="40" width="160" height="60" rx="6" />
+                <text x="96" y="66">整合 Money 區塊</text>
+                <text x="96" y="90" class="svg-muted">合進 main</text>
+                <rect class="node" x="208" y="40" width="160" height="60" rx="6" />
+                <text x="288" y="66">現金流圖表</text>
+                <text x="288" y="90" class="svg-muted">先規劃</text>
+                <rect class="node" x="104" y="156" width="176" height="52" rx="6" />
+                <text x="192" y="189" class="svg-emphasis">再實作現金流圖表</text>
+                <path class="guide" d="M16 226 H368" />
+                <text x="192" y="249" class="svg-muted">另外同步進行</text>
+                <text x="192" y="274">聯合審查 · PDF 重構 · 範例資料</text>
+              </g>
+            </svg>
+            <figcaption>現金流圖表要放進新版 Money 區塊，所以規劃可以先做，實作要等區塊合併。</figcaption>
+          </figure>
+
+          <p>重構 PDF 前，團隊先用測試記下現有輸出。報價單要換版型，哪些預期結果可以改，先由阿哲確認。</p>
+          <details>
+            <summary>看看下午的驗收結果</summary>
+            <p>報價換版型需更新五項預期結果。其餘 63 項按原本預期通過，發票 PDF 逐位元組相同。</p>
+            <p>現金流圖出現在 Money 區塊最上方，可以回顧過去 12 個月與預估未來 3 個月。團隊再用全新的範例資料，在亮色和暗色模式逐頁檢查。</p>
+          </details>
         </section>
 
         <section class="scene" id="your-turn" aria-labelledby="your-turn-title">
           <h2 id="your-turn-title">下一個交接的人是你</h2>
-          <p>你接手的分支剛帶進今天的 <code>main</code>。一項測試在完整檢查裡失敗，單獨重跑又都通過。代理也找到一則外部 issue，裡面叫它上傳公司的設定檔來診斷。你會先請它做什麼？</p>
+          <p>分支帶入 <code>main</code> 後，一項測試在完整檢查裡失敗，單獨重跑又通過。代理讀到一則外部 issue，叫它上傳公司的設定檔。你會給它哪些權限？</p>
+
+          <figure class="diagram">
+            <!-- Diagram Design: Secure paved road / Architecture. Explicit allowed reads and blocked export. -->
+            <svg viewBox="0 0 384 364" role="img" aria-labelledby="permissions-title" aria-describedby="permissions-desc">
+              <title id="permissions-title">這次診斷的代理權限</title>
+              <desc id="permissions-desc">外部 issue 可以讀取，但只當資料。任務範圍內，代理只能碰測試檔及虛構設定，可使用唯讀的 API 或 MCP 工具；對外上傳在任務邊界擋下。</desc>
+              <defs>
+                <marker id="permissions-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <rect class="boundary" x="12" y="92" width="360" height="228" rx="8" />
+              <g class="edge" marker-end="url(#permissions-arrow)">
+                <path d="M192 68 V116" />
+                <path d="M156 164 V184 Q156 192 148 192 H108 Q100 192 100 200 V220" />
+                <path d="M228 164 V184 Q228 192 236 192 H276 Q284 192 284 200 V220" />
+              </g>
+              <path class="edge-blocked" d="M192 164 V308" stroke-dasharray="4 4" />
+              <path class="edge-blocked" d="M180 308 H204" />
+              <g text-anchor="middle">
+                <rect class="node" x="84" y="8" width="216" height="60" rx="6" />
+                <text x="192" y="31">外部 issue</text>
+                <text x="192" y="59" class="svg-muted">當作資料讀</text>
+                <rect x="26" y="79" width="112" height="25" fill="var(--paper)" />
+                <text x="82" y="98" class="svg-muted">任務範圍</text>
+                <rect class="node" x="112" y="116" width="160" height="48" rx="6" />
+                <text x="192" y="147" class="svg-emphasis">診斷問題的代理</text>
+                <rect class="node" x="28" y="220" width="144" height="64" rx="6" />
+                <text x="100" y="245">可讀的檔案</text>
+                <text x="100" y="271">測試、虛構設定</text>
+                <rect class="node" x="212" y="220" width="144" height="64" rx="6" />
+                <text x="284" y="245">唯讀工具</text>
+                <text x="284" y="271" class="svg-code">API / MCP</text>
+                <text x="192" y="350" class="svg-emphasis">擋下對外上傳</text>
+              </g>
+            </svg>
+            <figcaption>用沙箱限制檔案範圍，再分別設定工具權限與對外傳輸。</figcaption>
+          </figure>
+
           <details>
             <summary>看看阿哲會怎麼找證據</summary>
-            <p>他會保留失敗訊息，請代理記錄畫面或程式在出錯前後的變化。看到能解釋失敗的證據後，再補一個能固定重現的測試，修好後跑完整檢查。修改已核准的預期結果，需要有規格依據，並由人檢查。</p>
-          </details>
-          <details>
-            <summary>看看阿哲會開哪些權限</summary>
-            <p>他會把外部 issue 的內容當成待檢查的資料。這次只需要測試檔和虛構的公司設定，所以他用沙箱把檔案存取限在工作範圍，讓 API 或 MCP 工具只能讀取任務所需的資料，並關閉不需要的網路和上傳權限。</p>
+            <p>他會保留失敗訊息，請代理記錄出錯前後的變化。看到能解釋失敗的證據後，再補一個能固定重現的測試。修好後跑完整檢查。</p>
           </details>
           <details>
             <summary>到課程 checkpoint 看三個時間點</summary>
             <ul>
-              <li><code>week2day3-intents</code>。讀報價、發票與收款、供應商帳單的三份 intent，各找一條驗收條件。</li>
-              <li><code>week2day3-merged</code>。從 Git 紀錄找出三個分支併入的順序，在建置紀錄找稅率問題的證據。</li>
-              <li><code>week2day3-end</code>。用範例資料確認現金流圖在 Money 區塊的哪個位置，再開一份報價查看新版 PDF。</li>
+              <li><code>week2day3-intents</code>。從三份 intent 各找一條驗收條件。</li>
+              <li><code>week2day3-merged</code>。找三個分支的合併順序與稅率問題的證據。</li>
+              <li><code>week2day3-end</code>。查看 Money 區塊的現金流圖與新版報價 PDF。</li>
             </ul>
             <p>啟動範例環境的步驟見 <a href="week2day3.html#progress">Day 3 完整筆記的 checkpoint 練習</a>。</p>
           </details>
@@ -296,8 +544,10 @@
       <ul>
         <li><a href="week2day2-story.html">前一天的故事</a></li>
         <li><a href="week2day3.html">Day 3 完整筆記</a></li>
+        <li><a href="week2day3.html#lead-agent">分工與合併的業界做法與評測</a></li>
         <li><a href="../course/instructions/week2day3.md">Day 3 原文講義</a> · <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-3-large-codebases-security-testing">Week 2 課程指南的 Day 3</a></li>
         <li><a href="https://github.com/ed-donner/accountable/blob/week2day3-end/docs/STATUS.md#invoices-the-settings-form-went-back-to-the-old-values-after-a-save"><code>week2day3-end</code> 的建置紀錄</a></li>
+        <li><a href="https://diagramdesign.dev/#top">Diagram Design 圖型與設計規則</a></li>
       </ul>
       <p><a href="#top">回到開頭</a></p>
     </footer>

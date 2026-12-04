@@ -7,6 +7,8 @@
 - `UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描與 99 項測試，包含 40 項 Vitest、39 項 pytest 和 20 項 Playwright。
 - 用會議室安裝案交代客戶買的服務，以及公司開給客戶的報價單和發票、供應商寄給公司的帳單。已用 Chrome 複驗四種寬度的離線版面和章節跳轉。[一筆生意，三種單據](../notes/week2day3-story.html#three-tasks)
 - 補上阿哲核准共用項目、代理在 `prepare` 實作，以及三位開發者從更新後的 `main` 開工的順序。用圖表提示框和文件編號分別說明搬移既有程式與新增共用程式。[準備與排隊](../notes/week2day3-story.html#prepare)
+- 依學員回饋，改用三格圖呈現儲存後欄位依序顯示的稅率，縮短原因與修正的敘述，將測試次數和審查做法放進可展開的區塊。[稅率為什麼會跳回去](../notes/week2day3-story.html#flaky)
+- 在故事開頭列出大型程式庫的分工、測試證據與代理權限三項學習重點，方便學員把案例對到課程觀念。[Day 3 的三個重點](../notes/week2day3-story.html#takeaways-title)
 
 ## 2026-12-01｜新增 Week 2 Day 2 故事版
 

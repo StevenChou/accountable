@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="跟著 Accountable 的團隊，看三項功能如何並行開發，以及一個偶發失敗的測試怎麼找出表單問題。" />
+    <meta name="description" content="跟著 Accountable 的團隊，學習大型程式庫的分工、整合測試與代理權限。" />
     <title>稅率明明存好了，怎麼又跳回去？｜AI SDLC Week 2 Day 3</title>
     <style>
       :root {
@@ -29,7 +29,7 @@
       a { color: var(--accent); text-underline-offset: 0.22em; }
       a:hover { text-decoration-thickness: 2px; }
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-      h1, h2, p, figure, ol, ul, dl, dd, blockquote { margin: 0; }
+      h1, h2, p, figure, ol, ul, dl, dd { margin: 0; }
       h1, h2 { font-family: var(--serif); text-wrap: balance; }
       h1 { font-size: clamp(2.25rem, 4.75vw, 3.625rem); line-height: 1.2; letter-spacing: -0.045em; }
       h2 { font-size: clamp(1.7rem, 3.5vw, 2.55rem); line-height: 1.35; letter-spacing: -0.025em; }
@@ -53,10 +53,12 @@
       .results code { font-size: 0.95em; }
       .failure { color: var(--failure); font-weight: 700; }
       .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
+      .takeaways { padding-block: 1.4rem; border-bottom: 1px solid var(--rule); }
+      .takeaways h2 { font: 700 1.2rem/1.4 var(--sans); }
+      .takeaways ul { margin-top: 0.6rem; padding-inline-start: 1.35rem; }
       .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
       .scene + .scene { border-top: 1px solid var(--rule); }
       .scene > * + * { margin-top: 1rem; }
-      .dialogue { border-inline-start: 2px solid var(--accent); padding: 0.25rem 0 0.25rem 1rem; font-family: var(--serif); font-size: 1.23rem; }
       .diagram { margin-block: 1.65rem; }
       .diagram svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
       .diagram figcaption { max-width: 35rem; margin: 0.65rem auto 0; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
@@ -112,6 +114,15 @@
         <a href="#afternoon">下午的五項工作</a>
         <a href="#your-turn">換你接手</a>
       </nav>
+
+      <section class="takeaways reading" aria-labelledby="takeaways-title">
+        <h2 id="takeaways-title">Day 3 的三個重點</h2>
+        <ul>
+          <li><strong>大型程式庫的分工。</strong>讓代理從 <code>AGENTS.md</code> 找到規格索引，再讀這次需要的文件。多人開工前，先準備好會一起用到的程式。</li>
+          <li><strong>測試怎麼給出證據。</strong>分支帶入最新的 <code>main</code> 後再驗一次。遇到偶爾失敗的測試，先找出發生的時機，再寫一個能穩定重現的測試。</li>
+          <li><strong>代理的資安權限。</strong>只開放任務需要的檔案和工具，限制資料能送到哪裡。代理讀到的外部內容要當作資料看待。</li>
+        </ul>
+      </section>
 
       <article class="reading" aria-label="Accountable 的三項功能並行開發">
         <section class="scene" id="three-tasks" aria-labelledby="three-tasks-title">
@@ -208,51 +219,44 @@
         </section>
 
         <section class="scene" id="flaky" aria-labelledby="flaky-title">
-          <h2 id="flaky-title">測試在哪一刻讀到了舊稅率？</h2>
-          <p>阿哲把失敗的測試名稱、兩個稅率值、快速檢查通過和單獨跑 15 次全過的紀錄交給新工作階段的代理。</p>
-          <blockquote class="dialogue"><p>「先把儲存前後的畫面變化記下來。找到原因，拿證據給我看，再動程式。」</p></blockquote>
-          <p>追蹤紀錄顯示，表單先用儲存回覆顯示新值 8.5%，並清除輸入中的草稿。外層設定頁要稍後才收到更新通知，這段時間傳給表單的仍是舊值。沒有草稿時，表單會拿外層傳來的值填欄位，於是稅率短暫回到 8.875%。測試正好在這段空檔讀欄位，才會失敗。</p>
+          <h2 id="flaky-title">稅率為什麼會跳回去？</h2>
+          <p>阿哲把失敗的測試紀錄交給代理。「先記下儲存後畫面顯示過的數字，找到原因再改。」</p>
 
           <figure class="diagram">
-            <svg viewBox="0 0 384 294" role="img" aria-labelledby="rate-title" aria-describedby="rate-desc">
-              <title id="rate-title">儲存回覆與頁面通知之間的時序</title>
-              <desc id="rate-desc">由上往下，儲存回覆先讓表單顯示 8.5%。設定頁還持有 8.875%，表單又採用了舊值。設定頁收到通知後把新值傳給表單，欄位才回到 8.5%。</desc>
+            <svg viewBox="0 0 384 96" role="img" aria-labelledby="rate-title" aria-describedby="rate-desc">
+              <title id="rate-title">按下儲存後，稅率欄位的變化</title>
+              <desc id="rate-desc">由左往右，儲存後欄位先顯示 8.5%，短暫跳回 8.875%，等頁面更新後又顯示 8.5%。</desc>
               <defs>
                 <marker id="rate-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
                   <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
                 </marker>
               </defs>
-              <path class="guide" d="M90 34 V285 M294 34 V285" stroke-dasharray="4 4" />
               <g class="edge" marker-end="url(#rate-arrow)">
-                <path d="M294 113 V144 H168" />
-                <path d="M294 144 V213" />
-                <path d="M217 249 H168" />
+                <path d="M118 48 H135" />
+                <path d="M248 48 H265" />
               </g>
               <g text-anchor="middle">
-                <text x="90" y="26" class="svg-emphasis">表單欄位</text>
-                <text x="294" y="26" class="svg-emphasis">設定頁持有的值</text>
-                <rect class="node" x="13" y="53" width="154" height="60" rx="6" />
-                <text x="90" y="76">收到儲存回覆</text>
-                <text x="90" y="100" class="svg-code">8.5%</text>
-                <rect class="node" x="217" y="53" width="154" height="60" rx="6" />
-                <text x="294" y="76">等待更新通知</text>
-                <text x="294" y="100" class="svg-code">8.875%</text>
-                <rect class="focus-node" x="13" y="130" width="154" height="62" rx="6" />
-                <text x="90" y="154" class="svg-emphasis">短暫跳回舊值</text>
-                <text x="90" y="178" class="svg-code">8.875%</text>
-                <rect class="node" x="217" y="213" width="154" height="72" rx="6" />
-                <text x="294" y="241">收到更新通知</text>
-                <text x="294" y="265" class="svg-code">8.5%</text>
-                <rect class="node" x="13" y="213" width="154" height="72" rx="6" />
-                <text x="90" y="241">顯示新值</text>
-                <text x="90" y="265" class="svg-code">8.5%</text>
+                <rect class="node" x="6" y="10" width="112" height="76" rx="6" />
+                <text x="62" y="39">剛存好</text>
+                <text x="62" y="65" class="svg-code">8.5%</text>
+                <rect class="focus-node" x="136" y="10" width="112" height="76" rx="6" />
+                <text x="192" y="39" class="svg-emphasis">跳回舊值</text>
+                <text x="192" y="65" class="svg-code">8.875%</text>
+                <rect class="node" x="266" y="10" width="112" height="76" rx="6" />
+                <text x="322" y="39">頁面更新</text>
+                <text x="322" y="65" class="svg-code">8.5%</text>
               </g>
             </svg>
-            <figcaption>時間由上往下。Ed 的建置紀錄中，追蹤的 301 次執行都出現短暫的舊值，其中 20 次剛好被測試讀到。</figcaption>
+            <figcaption>測試讀到中間的舊值，就會失敗。</figcaption>
           </figure>
 
-          <p>佳穎先補一個回歸測試，刻意延後設定頁收到通知的時間，記錄欄位顯示過的每個值。她看過測試能抓到舊值，才讓代理改表單，讓它只在較新的設定到達時才採用外層的資料。新測試在修正前跑 50 次全失敗，修正後 50 次全通過。完整檢查也通過後，阿哲才把發票分支合回 <code>main</code>。</p>
-          <p>如果測試一失敗就把「儲存後應顯示新值」的斷言拿掉，這次就少了一份能抓到問題的證據。課堂介紹的做法是由人先看過測試確實會因錯誤行為而失敗，核准後保護測試檔，也可以請另一個工作階段的審查者對照 intent 檢查測試覆蓋了什麼。</p>
+          <p>8.5% 已經存好了。表單先收到儲存結果，設定頁卻晚一點才更新。這段空檔，表單又拿設定頁上還沒更新的資料填了一次，欄位才會跳回舊稅率。</p>
+          <p>佳穎先用一個測試故意延後頁面更新，讓它每次都能抓到舊稅率。接著請代理修正表單，等設定頁真的有新資料時才用它更新欄位。完整檢查通過後，阿哲才把發票分支合回 <code>main</code>。</p>
+          <details>
+            <summary>看看測試的證據與審查做法</summary>
+            <p>Ed 追蹤了原測試的 301 次執行。欄位每次都短暫跳回舊值，其中 20 次剛好被測試讀到。新測試在修正前 50 次全失敗，修正後 50 次全通過。</p>
+            <p>課堂建議先由人確認測試能抓到錯誤，核准後再保護測試檔。也可以請另一位審查者對照 intent，確認測試涵蓋了該驗的行為。</p>
+          </details>
         </section>
 
         <section class="scene" id="afternoon" aria-labelledby="afternoon-title">

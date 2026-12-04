@@ -53,9 +53,10 @@
       .results code { font-size: 0.95em; }
       .failure { color: var(--failure); font-weight: 700; }
       .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
-      .takeaways { padding-block: 1.4rem; border-bottom: 1px solid var(--rule); }
-      .takeaways h2 { font: 700 1.2rem/1.4 var(--sans); }
+      .takeaways, .overview { padding-block: 1.4rem; border-bottom: 1px solid var(--rule); }
+      .takeaways h2, .overview h2 { font: 700 1.2rem/1.4 var(--sans); }
       .takeaways ul { margin-top: 0.6rem; padding-inline-start: 1.35rem; }
+      .overview .diagram { margin-block: 0.75rem 0; }
       .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
       .scene + .scene { border-top: 1px solid var(--rule); }
       .scene > * + * { margin-top: 1rem; }
@@ -138,6 +139,46 @@
           <li><strong>測試。</strong>在合併後的程式上驗證，讓偶發錯誤能重現。</li>
           <li><strong>資安。</strong>限制代理能讀的資料、能用的工具、能傳送的內容。</li>
         </ul>
+      </section>
+
+      <section class="overview reading" id="day-overview" aria-labelledby="day-overview-title">
+        <h2 id="day-overview-title">今天怎麼走</h2>
+        <figure class="diagram">
+          <!-- Diagram Design: Steps. The integration stage connects the overview to the opening scene. -->
+          <svg viewBox="0 0 384 324" role="img" aria-labelledby="day-steps-title" aria-describedby="day-steps-desc">
+            <title id="day-steps-title">Day 3 的五個階段</title>
+            <desc id="day-steps-desc">第一，阿哲在 main 準備共用程式並讓測試輪流跑。第二，三人並行開發報價、發票與收款、供應商帳單。第三，阿哲逐個驗證及整合分支，途中追查稅率問題。第四，五項工作並行，現金流可以先規劃，等 Money 區塊合併後再實作。第五，合併其餘成果，用新建的範例資料逐頁檢查亮色與暗色模式。</desc>
+            <rect x="4" y="132" width="376" height="64" rx="6" fill="var(--diagram-wash)" />
+            <path class="guide" d="M32 36 V292" />
+            <circle class="node" cx="32" cy="36" r="18" />
+            <circle class="node" cx="32" cy="100" r="18" />
+            <circle class="focus-node" cx="32" cy="164" r="18" />
+            <circle class="node" cx="32" cy="228" r="18" />
+            <circle class="node" cx="32" cy="292" r="18" />
+            <g text-anchor="middle">
+              <text class="svg-code" x="32" y="43">01</text>
+              <text class="svg-code" x="32" y="107">02</text>
+              <text class="svg-code svg-emphasis" x="32" y="171">03</text>
+              <text class="svg-code" x="32" y="235">04</text>
+              <text class="svg-code" x="32" y="299">05</text>
+            </g>
+            <g class="svg-emphasis">
+              <text x="72" y="28">阿哲準備 <tspan class="svg-code">main</tspan></text>
+              <text x="72" y="92">三人並行開發</text>
+              <text x="72" y="156">阿哲依序整合</text>
+              <text x="72" y="220">五項工作並行</text>
+              <text x="72" y="284">收尾驗收</text>
+            </g>
+            <g class="svg-muted">
+              <text x="72" y="54">共用程式先做，測試輪流跑</text>
+              <text x="72" y="118">報價、發票與收款、供應商帳單</text>
+              <text x="72" y="182">逐一驗證分支，追查稅率問題</text>
+              <text x="72" y="246">現金流先規劃，等 Money 合併再做</text>
+              <text x="72" y="310">合併其餘成果，逐頁驗明暗模式</text>
+            </g>
+          </svg>
+          <figcaption>收尾驗收使用全新的範例資料。</figcaption>
+        </figure>
       </section>
 
       <article class="reading" aria-label="Accountable 的三項功能並行開發">

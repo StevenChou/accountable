@@ -1,5 +1,11 @@
 # 專案進度
 
+## 2026-12-04｜新增 Week 2 Day 3 故事版
+
+- 延續 Day 2 的角色和版型，以儲存後稅率短暫跳回舊值開場，帶出大型程式庫的閱讀方式、並行開發、分支整合、偶發失敗的追查與重構。三張內嵌 SVG 說明測試排隊、合併順序和表單時序。附資安情境題及三個 checkpoint 的觀察練習。案例與數字已對照 Ed 的講義、課程指南和建置紀錄。[Week 2 Day 3 故事版](../notes/week2day3-story.html)
+- 用 Chrome 離線開啟本機 HTML 並停用 JavaScript，在 320、390、768、1280px 驗證無橫向溢出，章節跳轉、跳到正文及三個展開區塊可用鍵盤操作。核對頁內和本機跨檔連結，量測三張圖的文字範圍，並目視手機與桌機截圖。
+- `UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描與 99 項測試，包含 40 項 Vitest、39 項 pytest 和 20 項 Playwright。
+
 ## 2026-12-01｜新增 Week 2 Day 2 故事版
 
 - 以兩項功能各自通過檢查、整合後亮紅燈為開場，為初次接觸團隊開發的學員介紹共用準備、worktree 分工、審查和合併。頁面有三張依 Diagram Design 繪製的內嵌 SVG、可展開的情境題與 checkpoint 觀察練習。依簡報、講義與 checkpoint 紀錄撰寫，頁尾標示教學創作的姓名和對話。[Week 2 Day 2 故事版](../notes/week2day2-story.html)

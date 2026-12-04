@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="跟著 Accountable 的團隊，看三項功能如何並行開發，以及一個偶發失敗的測試怎麼找出表單問題。" />
+    <title>稅率明明存好了，怎麼又跳回去？｜AI SDLC Week 2 Day 3</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f6f2e9;
+        --ink: #202826;
+        --muted: #505851;
+        --rule: #c8c1b3;
+        --accent: #173c31;
+        --diagram-accent: #943f2d;
+        --diagram-wash: #f2ded3;
+        --terminal: #222c28;
+        --terminal-ink: #f6f2e9;
+        --terminal-rule: #5a665f;
+        --failure: #ffb5a0;
+        --serif: Georgia, "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+        --sans: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.85 var(--sans); }
+      a { color: var(--accent); text-underline-offset: 0.22em; }
+      a:hover { text-decoration-thickness: 2px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+      h1, h2, p, figure, ol, ul, dl, dd, blockquote { margin: 0; }
+      h1, h2 { font-family: var(--serif); text-wrap: balance; }
+      h1 { font-size: clamp(2.25rem, 4.75vw, 3.625rem); line-height: 1.2; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(1.7rem, 3.5vw, 2.55rem); line-height: 1.35; letter-spacing: -0.025em; }
+      code { font: 0.87em var(--mono); overflow-wrap: anywhere; }
+      .frame { width: min(100% - 2rem, 69rem); margin-inline: auto; }
+      .reading { width: min(100% - 2rem, 41rem); margin-inline: auto; }
+      .skip { position: absolute; inset: 0 auto auto 1rem; padding: 0.35rem 0.7rem; z-index: 1; }
+      .skip:not(:focus) { clip-path: inset(50%); }
+      .skip:focus { background: var(--paper); }
+
+      .masthead { padding-block: 0.95rem; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 0.83rem; letter-spacing: 0.05em; }
+      .masthead strong { margin-inline-end: 0.7rem; color: var(--ink); }
+      .opening { padding-block: clamp(2.5rem, 7vw, 6.25rem) clamp(2rem, 5vw, 3.6rem); }
+      .hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem); }
+      .hero p { margin-top: 1.35rem; max-width: 35rem; color: var(--muted); }
+      .results { background: var(--terminal); color: var(--terminal-ink); padding: clamp(0.9rem, 2.5vw, 1.65rem); }
+      .results > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.65rem; padding-block: 0.7rem; }
+      .results > div + div { border-top: 1px solid var(--terminal-rule); }
+      .results dt, .results dd { font-size: 0.88rem; }
+      .results dt { min-width: 0; }
+      .results code { font-size: 0.95em; }
+      .failure { color: var(--failure); font-weight: 700; }
+      .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
+      .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
+      .scene + .scene { border-top: 1px solid var(--rule); }
+      .scene > * + * { margin-top: 1rem; }
+      .dialogue { border-inline-start: 2px solid var(--accent); padding: 0.25rem 0 0.25rem 1rem; font-family: var(--serif); font-size: 1.23rem; }
+      .diagram { margin-block: 1.65rem; }
+      .diagram svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
+      .diagram figcaption { max-width: 35rem; margin: 0.65rem auto 0; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
+      .diagram text { fill: var(--ink); font: 17px var(--sans); }
+      .diagram .svg-code { font-family: var(--mono); }
+      .diagram .svg-muted { fill: var(--muted); }
+      .diagram .svg-emphasis { font-weight: 700; }
+      .diagram .guide { stroke: var(--rule); stroke-width: 1; fill: none; }
+      .diagram .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+      .diagram .node { fill: var(--paper); stroke: var(--muted); stroke-width: 1.25; }
+      .diagram .focus-node { fill: var(--diagram-wash); stroke: var(--diagram-accent); stroke-width: 1.75; }
+      .diagram .dot { fill: var(--ink); }
+      .diagram .merge-dot { stroke: var(--muted); stroke-width: 1.5; fill: var(--paper); }
+      .diagram .incoming-dot { stroke: var(--diagram-accent); stroke-width: 1.75; fill: var(--diagram-wash); }
+      details { border-block: 1px solid var(--rule); padding: 0.8rem 0.2rem; }
+      summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+      details p, details ul { margin-top: 0.65rem; }
+      details ul, .sources ul { padding-inline-start: 1.35rem; }
+      li + li { margin-top: 0.35rem; }
+      .sources { border-top: 1px solid var(--rule); padding-block: 2rem 2.5rem; color: var(--muted); font-size: 0.875rem; }
+      .sources h2 { color: var(--ink); font: 700 1rem var(--sans); }
+      .sources > * + * { margin-top: 0.65rem; }
+
+      @media (max-width: 45rem) {
+        .hero { grid-template-columns: minmax(0, 1fr); }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <a class="skip" href="#story">跳到故事</a>
+    <header class="masthead frame"><strong>AI SDLC</strong> Week 2 Day 3</header>
+
+    <main id="story" tabindex="-1">
+      <header class="opening frame">
+        <div class="hero">
+          <div>
+            <h1>稅率明明存好了，<br />怎麼又跳回去？</h1>
+            <p>阿哲原本準備把發票功能合進 <code>main</code>。整合後的快速檢查剛通過，完整檢查卻在公司設定頁亮了紅燈。測試明明存了 8.5%，讀回來的稅率卻是 8.875%。</p>
+          </div>
+          <dl class="results" aria-label="同一項測試在三種跑法下的結果">
+            <div><dt><code>npm run check:quick</code></dt><dd>通過</dd></div>
+            <div><dt><code>npm run check</code></dt><dd class="failure">稅率測試失敗</dd></div>
+            <div><dt>單獨重跑那項測試</dt><dd>15 次全過</dd></div>
+          </dl>
+        </div>
+      </header>
+
+      <nav class="chapters frame" aria-label="故事章節">
+        <a href="#three-tasks">三張工作單</a>
+        <a href="#prepare">準備與排隊</a>
+        <a href="#merge">合併三個分支</a>
+        <a href="#flaky">追查稅率</a>
+        <a href="#afternoon">下午的五項工作</a>
+        <a href="#your-turn">換你接手</a>
+      </nav>
+
+      <article class="reading" aria-label="Accountable 的三項功能並行開發">
+        <section class="scene" id="three-tasks" aria-labelledby="three-tasks-title">
+          <h2 id="three-tasks-title">一筆生意，三張工作單</h2>
+          <p>昨天，團隊替 Accountable 做了商品價目表和共用的公司設定。今天有位客戶想訂一套服務。業務想用價目表開<strong>報價單</strong>。客戶同意後，會計要開<strong>發票</strong>，再記下實際收到的款項。為了交付服務，公司也向供應商租了設備，要把對方寄來的<strong>帳單</strong>和付款期限記下來。</p>
+          <p>小林接報價，佳穎接發票與收款，怡君接供應商帳單。三人各寫一份 <em>intent</em>，約好要解決的問題和驗收條件。佳穎問代理要從哪裡讀起。它先看簡短的 <code>AGENTS.md</code>，循著 <code>docs/spec.md</code> 的索引讀發票規格，有需要時再查公司設定和共用規則。開發早期，她先跑發票相關的測試，準備交接時再跑完整檢查。</p>
+        </section>
+
+        <section class="scene" id="prepare" aria-labelledby="prepare-title">
+          <h2 id="prepare-title">三個工作目錄，兩個測試名額</h2>
+          <p>整合負責人阿哲請代理先讀三份 intent，列出重複的工作。清單送來後，阿哲逐項看過並核准。報價和發票都要算稅、編文件號碼，他請代理在 <code>prepare</code> 分支先做好共用程式。報價和發票各自做 PDF，發票和帳單也各自加上儀表板的 Money 區塊，等功能都能用再一起整合。</p>
+          <p>測試也要先安排。課程在同一台電腦上扮演整個團隊，三組完整檢查一起搶資源時，曾有測試逾時。阿哲把測試調成一次最多兩組，再把準備工作合進 <code>main</code>。三人從這個版本各開自己的 worktree（工作目錄）和分支，改檔、測試和提交都在自己的目錄進行。</p>
+
+          <figure class="diagram">
+            <svg viewBox="0 0 384 232" role="img" aria-labelledby="queue-title" aria-describedby="queue-desc">
+              <title id="queue-title">三組測試共用兩個名額</title>
+              <desc id="queue-desc">第一、第二組取得名額，第三組等待。等其中一個名額空出來，第三組即可開始。</desc>
+              <defs>
+                <marker id="queue-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <g class="edge" marker-end="url(#queue-arrow)">
+                <path d="M64 54 V88" />
+                <path d="M192 54 V88" />
+                <path d="M320 54 V88" />
+                <path d="M320 144 V157 Q320 167 310 167 H202 Q192 167 192 177 V184" />
+              </g>
+              <g text-anchor="middle">
+                <rect class="node" x="9" y="10" width="110" height="44" rx="6" />
+                <rect class="node" x="137" y="10" width="110" height="44" rx="6" />
+                <rect class="node" x="265" y="10" width="110" height="44" rx="6" />
+                <text x="64" y="38">第一組</text>
+                <text x="192" y="38">第二組</text>
+                <text x="320" y="38">第三組</text>
+                <rect class="node" x="9" y="88" width="110" height="56" rx="6" />
+                <rect class="node" x="137" y="88" width="110" height="56" rx="6" />
+                <rect class="focus-node" x="265" y="88" width="110" height="56" rx="6" />
+                <text x="64" y="111">名額一</text>
+                <text x="64" y="132" class="svg-muted">執行中</text>
+                <text x="192" y="111">名額二</text>
+                <text x="192" y="132" class="svg-muted">執行中</text>
+                <text x="320" y="122" class="svg-emphasis">排隊等待</text>
+                <rect class="node" x="67" y="184" width="250" height="42" rx="6" />
+                <text x="192" y="211">空出一個名額，第三組開始</text>
+              </g>
+            </svg>
+            <figcaption>圖示以開始等待的先後排序。三個 worktree 各有自己的程式和測試環境，執行時仍共用同一台電腦的資源。</figcaption>
+          </figure>
+        </section>
+
+        <section class="scene" id="merge" aria-labelledby="merge-title">
+          <h2 id="merge-title">Git 合完，還得驗一次</h2>
+          <p>阿哲在當時的 <code>main</code> 留下 <code>before-erp</code> 標籤，方便日後回頭審查。怡君的 <code>bills</code> 最先完成，阿哲把它合進 <code>main</code>。輪到小林時，他先在 <code>quotes</code> 分支把已有帳單的 <code>main</code> 合進來。輪到佳穎時，她也先在 <code>invoices</code> 分支帶進已有帳單和報價的 <code>main</code>。</p>
+
+          <figure class="diagram">
+            <svg viewBox="0 0 384 267" role="img" aria-labelledby="merge-order-title" aria-describedby="merge-order-desc">
+              <title id="merge-order-title">帳單、報價與發票依完成順序合回 main</title>
+              <desc id="merge-order-desc">帳單先併入 main。報價分支合入已有帳單的 main，驗過才合回。發票分支合入已有帳單和報價的 main，驗過才合回。</desc>
+              <g class="guide">
+                <path d="M98 52 H372 M98 112 H372 M98 172 H372 M98 232 H372" />
+              </g>
+              <g class="edge">
+                <path d="M98 52 H370 M107 52 L115 112 H123 L150 52 M107 52 L122 172 H220 L252 52 M107 52 L131 232 H330 L367 52" />
+                <path d="M155 52 L198 172 M260 52 L301 232" />
+              </g>
+              <g class="svg-code">
+                <text x="8" y="58">main</text>
+                <text x="8" y="118">bills</text>
+                <text x="8" y="178">quotes</text>
+                <text x="8" y="238">invoices</text>
+              </g>
+              <g text-anchor="middle">
+                <text x="150" y="29">① 帳單</text>
+                <text x="252" y="29">② 報價</text>
+                <text x="338" y="29">③ 發票</text>
+              </g>
+              <circle class="dot" cx="107" cy="52" r="4" />
+              <circle class="dot" cx="123" cy="112" r="4" />
+              <circle class="merge-dot" cx="150" cy="52" r="6" />
+              <circle class="incoming-dot" cx="198" cy="172" r="7" />
+              <circle class="merge-dot" cx="252" cy="52" r="6" />
+              <circle class="incoming-dot" cx="301" cy="232" r="7" />
+              <circle class="merge-dot" cx="367" cy="52" r="6" />
+              <text x="301" y="258" class="svg-muted" text-anchor="middle">先合入最新 main</text>
+            </svg>
+            <figcaption>時間由左往右。圖中兩個淡紅色圓點是把最新的 <code>main</code> 合進功能分支的時刻。檢查通過後，才回到 <code>main</code> 把該分支合進去。</figcaption>
+          </figure>
+
+          <p>報價分支有一個 Git 沒標出來的問題。帳單和報價各自新增了下一份資料庫變更（migration），編號都叫 <code>0007</code>。兩份檔案名稱不同，Git 能把它們放在一起，migration 的檢查卻發現版本紀錄分成兩條路。團隊調整報價的 migration，讓它接在帳單之後，再跑檢查確認兩者都能用。</p>
+          <p>代理可以幫忙解衝突，阿哲會看合併後的改動和測試結果，確認先前的功能也還能運作。他讓團隊在接收 <code>main</code> 的功能分支上跑 <code>npm run check:quick</code>，接著跑含端對端測試的 <code>npm run check</code>。就在發票分支跑完整檢查時，開頭那項稅率測試失敗了。</p>
+        </section>
+
+        <section class="scene" id="flaky" aria-labelledby="flaky-title">
+          <h2 id="flaky-title">測試在哪一刻讀到了舊稅率？</h2>
+          <p>阿哲把失敗的測試名稱、兩個稅率值、快速檢查通過和單獨跑 15 次全過的紀錄交給新工作階段的代理。</p>
+          <blockquote class="dialogue"><p>「先把儲存前後的畫面變化記下來。找到原因，拿證據給我看，再動程式。」</p></blockquote>
+          <p>追蹤紀錄顯示，表單先用儲存回覆顯示新值 8.5%，並清除輸入中的草稿。外層設定頁要稍後才收到更新通知，這段時間傳給表單的仍是舊值。沒有草稿時，表單會拿外層傳來的值填欄位，於是稅率短暫回到 8.875%。測試正好在這段空檔讀欄位，才會失敗。</p>
+
+          <figure class="diagram">
+            <svg viewBox="0 0 384 294" role="img" aria-labelledby="rate-title" aria-describedby="rate-desc">
+              <title id="rate-title">儲存回覆與頁面通知之間的時序</title>
+              <desc id="rate-desc">由上往下，儲存回覆先讓表單顯示 8.5%。設定頁還持有 8.875%，表單又採用了舊值。設定頁收到通知後把新值傳給表單，欄位才回到 8.5%。</desc>
+              <defs>
+                <marker id="rate-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <path class="guide" d="M90 34 V285 M294 34 V285" stroke-dasharray="4 4" />
+              <g class="edge" marker-end="url(#rate-arrow)">
+                <path d="M294 113 V144 H168" />
+                <path d="M294 144 V213" />
+                <path d="M217 249 H168" />
+              </g>
+              <g text-anchor="middle">
+                <text x="90" y="26" class="svg-emphasis">表單欄位</text>
+                <text x="294" y="26" class="svg-emphasis">設定頁持有的值</text>
+                <rect class="node" x="13" y="53" width="154" height="60" rx="6" />
+                <text x="90" y="76">收到儲存回覆</text>
+                <text x="90" y="100" class="svg-code">8.5%</text>
+                <rect class="node" x="217" y="53" width="154" height="60" rx="6" />
+                <text x="294" y="76">等待更新通知</text>
+                <text x="294" y="100" class="svg-code">8.875%</text>
+                <rect class="focus-node" x="13" y="130" width="154" height="62" rx="6" />
+                <text x="90" y="154" class="svg-emphasis">短暫跳回舊值</text>
+                <text x="90" y="178" class="svg-code">8.875%</text>
+                <rect class="node" x="217" y="213" width="154" height="72" rx="6" />
+                <text x="294" y="241">收到更新通知</text>
+                <text x="294" y="265" class="svg-code">8.5%</text>
+                <rect class="node" x="13" y="213" width="154" height="72" rx="6" />
+                <text x="90" y="241">顯示新值</text>
+                <text x="90" y="265" class="svg-code">8.5%</text>
+              </g>
+            </svg>
+            <figcaption>時間由上往下。Ed 的建置紀錄中，追蹤的 301 次執行都出現短暫的舊值，其中 20 次剛好被測試讀到。</figcaption>
+          </figure>
+
+          <p>佳穎先補一個回歸測試，刻意延後設定頁收到通知的時間，記錄欄位顯示過的每個值。她看過測試能抓到舊值，才讓代理改表單，讓它只在較新的設定到達時才採用外層的資料。新測試在修正前跑 50 次全失敗，修正後 50 次全通過。完整檢查也通過後，阿哲才把發票分支合回 <code>main</code>。</p>
+          <p>如果測試一失敗就把「儲存後應顯示新值」的斷言拿掉，這次就少了一份能抓到問題的證據。課堂介紹的做法是由人先看過測試確實會因錯誤行為而失敗，核准後保護測試檔，也可以請另一個工作階段的審查者對照 intent 檢查測試覆蓋了什麼。</p>
+        </section>
+
+        <section class="scene" id="afternoon" aria-labelledby="afternoon-title">
+          <h2 id="afternoon-title">下午的五項工作，有一項要等</h2>
+          <p>阿哲開始把應收和應付放進同一個 Money 區塊。其他工作同時展開。有人把三項功能放在一起審查，找重複的程式和交界處的錯誤。有人準備合併報價和發票的 PDF 程式。另一人整理範例資料，讓同一筆生意可以從報價一路看到收款。負責現金流圖表的人先規劃，等新版 Money 區塊合併後才開始做圖表。</p>
+          <p>重構 PDF 的人先寫 <em lang="en">characterization tests</em>，把現有輸出記下來。他發現報價單換成發票的版型後，有五項測試的預期結果要更新，於是先請阿哲確認。之後每改一小步就跑測試，到最後，63 項照原本的預期通過，發票 PDF 逐位元組相同，報價單則換成約定的版型。</p>
+          <p>收工前，現金流圖放到了 Money 區塊的最上方。業務可以看過去 12 個月實收了多少、付了多少，以及接下來 3 個月的預測。團隊再用一份全新的範例資料，在亮色和暗色模式逐頁查看。</p>
+        </section>
+
+        <section class="scene" id="your-turn" aria-labelledby="your-turn-title">
+          <h2 id="your-turn-title">下一個交接的人是你</h2>
+          <p>你接手的分支剛帶進今天的 <code>main</code>。一項測試在完整檢查裡失敗，單獨重跑又都通過。代理也找到一則外部 issue，裡面叫它上傳公司的設定檔來診斷。你會先請它做什麼？</p>
+          <details>
+            <summary>看看阿哲會怎麼找證據</summary>
+            <p>他會保留失敗訊息，請代理記錄畫面或程式在出錯前後的變化。看到能解釋失敗的證據後，再補一個能固定重現的測試，修好後跑完整檢查。修改已核准的預期結果，需要有規格依據，並由人檢查。</p>
+          </details>
+          <details>
+            <summary>看看阿哲會開哪些權限</summary>
+            <p>他會把外部 issue 的內容當成待檢查的資料。這次只需要測試檔和虛構的公司設定，所以他用沙箱把檔案存取限在工作範圍，讓 API 或 MCP 工具只能讀取任務所需的資料，並關閉不需要的網路和上傳權限。</p>
+          </details>
+          <details>
+            <summary>到課程 checkpoint 看三個時間點</summary>
+            <ul>
+              <li><code>week2day3-intents</code>。讀報價、發票與收款、供應商帳單的三份 intent，各找一條驗收條件。</li>
+              <li><code>week2day3-merged</code>。從 Git 紀錄找出三個分支併入的順序，在建置紀錄找稅率問題的證據。</li>
+              <li><code>week2day3-end</code>。用範例資料確認現金流圖在 Money 區塊的哪個位置，再開一份報價查看新版 PDF。</li>
+            </ul>
+            <p>啟動範例環境的步驟見 <a href="week2day3.html#progress">Day 3 完整筆記的 checkpoint 練習</a>。</p>
+          </details>
+        </section>
+      </article>
+    </main>
+
+    <footer class="sources reading" aria-labelledby="sources-title">
+      <h2 id="sources-title">講義與建置紀錄</h2>
+      <p>改編自 Ed Donner 的 Day 3 講義、課程指南及 checkpoint 建置紀錄。人物、對話和設備租用的情境為教學創作。分支順序與測試結果取自 Ed 的建置紀錄。</p>
+      <ul>
+        <li><a href="week2day2-story.html">前一天的故事</a></li>
+        <li><a href="week2day3.html">Day 3 完整筆記</a></li>
+        <li><a href="../course/instructions/week2day3.md">Day 3 原文講義</a> · <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-3-large-codebases-security-testing">Week 2 課程指南的 Day 3</a></li>
+        <li><a href="https://github.com/ed-donner/accountable/blob/week2day3-end/docs/STATUS.md#invoices-the-settings-form-went-back-to-the-old-values-after-a-save"><code>week2day3-end</code> 的建置紀錄</a></li>
+      </ul>
+      <p><a href="#top">回到開頭</a></p>
+    </footer>
+  </body>
+</html>

@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-12-06｜補充 Week 2 Day 4 共用代理與工廠圖解
+
+- 以佳穎的發票修正和阿哲的損益表 issue 串起三張課程投影片。新增本機與雲端審查架構圖、團隊責任圖和五項工作甘特圖，重畫五步泳道。兩張短表整理共用方式與 workflow 觸發事件，新增情境題讓學員判斷人開的 PR 與工廠草稿分別交給誰。[兩種共用代理](../notes/week2day4-story.html#shared-agents) · [工廠交接](../notes/week2day4-story.html#factory)
+- 對照 checkpoint 的 workflow 和提交紀錄，核對甘特圖的 15 個時點。Chrome 停用 JavaScript 後，在 320、390、768、1280px 離線驗證九張圖、兩張表、連結與鍵盤操作。`UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描及全部 99 項測試。
+
 ## 2026-12-06｜補充 Week 2 Day 3 資料外洩風險圖
 
 - 在故事的外部 issue 情境加入 Venn 圖，標出私有資料、不可信內容與對外傳送三者的交集。圖說交代這次診斷用測試檔與虛構設定，並接到既有權限圖與完整防護筆記。用 Chrome 在 320、390、768、1280px 離線複驗十一張圖的標籤大小、Venn 標籤位置、連結與鍵盤操作。`npm run check` 通過 99 項測試。[外洩風險三個條件](../notes/week2day3-story.html#trifecta)

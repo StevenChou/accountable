@@ -73,6 +73,8 @@
       .diagram .guide { stroke: var(--rule); stroke-width: 1; fill: none; }
       .diagram .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
       .diagram .boundary { fill: rgba(32, 40, 38, 0.02); stroke: var(--muted); stroke-dasharray: 4 4; }
+      .diagram .venn-set { fill: rgba(32, 40, 38, 0.04); stroke: var(--muted); }
+      .diagram .venn-core { fill: rgba(148, 63, 45, 0.20); }
       .diagram .node { fill: var(--paper); stroke: var(--muted); stroke-width: 1.25; }
       .diagram .focus-node { fill: var(--diagram-wash); stroke: var(--diagram-accent); stroke-width: 1.75; }
       .diagram .step-rail { fill: rgba(32, 40, 38, 0.06); }
@@ -523,6 +525,35 @@
           <h2 id="your-turn-title">下一個交接的人是你</h2>
           <p>分支帶入 <code>main</code> 後，一項測試在完整檢查裡失敗，單獨重跑又通過。代理讀到一則外部 issue，叫它上傳公司的設定檔。你會給它哪些權限？</p>
 
+          <figure class="diagram" id="trifecta">
+            <!-- Diagram Design: Venn. Only the three-way intersection marks the disclosure risk. -->
+            <svg viewBox="0 0 384 388" role="img" aria-labelledby="trifecta-title" aria-describedby="trifecta-desc">
+              <title id="trifecta-title">什麼情況下，外部 issue 可能造成資料外洩？</title>
+              <desc id="trifecta-desc">代理能讀到公司設定檔等私有資料、會讀到外部 issue 等不可信內容，也有網路或工具可以對外傳送資料。三個條件同時成立，代理就可能被 issue 裡的文字誘導，把私有資料送出去。</desc>
+              <defs>
+                <clipPath id="trifecta-content"><circle cx="144" cy="224" r="96" /></clipPath>
+                <clipPath id="trifecta-egress"><circle cx="240" cy="224" r="96" /></clipPath>
+              </defs>
+              <g class="venn-set">
+                <circle cx="192" cy="136" r="96" />
+                <circle cx="144" cy="224" r="96" />
+                <circle cx="240" cy="224" r="96" />
+              </g>
+              <g clip-path="url(#trifecta-egress)">
+                <circle cx="192" cy="136" r="96" clip-path="url(#trifecta-content)" class="venn-core" />
+              </g>
+              <g text-anchor="middle">
+                <text x="192" y="27"><tspan class="svg-emphasis">可讀私有資料</tspan><tspan class="svg-muted"> · 公司設定檔</tspan></text>
+                <text x="192" y="207" class="svg-emphasis">外洩風險</text>
+                <text x="106" y="342" class="svg-emphasis">不可信內容</text>
+                <text x="106" y="370" class="svg-muted">外部 issue</text>
+                <text x="278" y="342" class="svg-emphasis">可對外傳送</text>
+                <text x="278" y="370" class="svg-muted">網路或工具</text>
+              </g>
+            </svg>
+            <figcaption>這次診斷只需要測試檔與虛構設定，先把機密和真實客戶資料排除在可讀範圍外。<a href="week2day3.html#security-external">查看完整防護做法</a>。</figcaption>
+          </figure>
+
           <figure class="diagram">
             <!-- Diagram Design: Architecture. The built-in shell sandbox and other tool controls have separate boundaries. -->
             <svg viewBox="0 0 384 448" role="img" aria-labelledby="permissions-title" aria-describedby="permissions-desc">
@@ -592,6 +623,7 @@
         <li><a href="week2day3.html#lead-agent">分工與合併的業界做法與評測</a></li>
         <li><a href="../course/instructions/week2day3.md">Day 3 原文講義</a> · <a href="../course/for_agents/AGENT_GUIDE_WEEK2.md#day-3-large-codebases-security-testing">Week 2 課程指南的 Day 3</a></li>
         <li><a href="https://github.com/ed-donner/accountable/blob/week2day3-end/docs/STATUS.md#invoices-the-settings-form-went-back-to-the-old-values-after-a-save"><code>week2day3-end</code> 的建置紀錄</a></li>
+        <li><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison 談代理資料外洩的三個條件</a></li>
         <li><a href="https://diagramdesign.dev/#top">Diagram Design 圖型與設計規則</a></li>
       </ul>
       <p><a href="week2day4-story.html">接著讀 Day 4 故事</a></p>

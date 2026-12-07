@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="跟著 Accountable 的團隊，辨認兩種共用代理，看看軟體工廠如何交付 PR，以及整合負責人如何驗證與合併。" />
+    <meta name="description" content="跟著 Accountable 的團隊追一張發票、查一項失敗的測試，再練習決定誰能核准工廠的改動。" />
     <title>工廠說可以審了，阿哲為什麼還沒合併？｜AI SDLC Week 2 Day 4</title>
     <style>
       :root {
@@ -56,6 +56,7 @@
       .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
       .takeaways, .overview { padding-block: 1.4rem; border-bottom: 1px solid var(--rule); }
       .takeaways h2, .overview h2 { font: 700 1.2rem/1.4 var(--sans); }
+      .takeaways p { margin-top: 0.45rem; }
       .takeaways ul { margin-top: 0.6rem; padding-inline-start: 1.35rem; }
       .overview .diagram { margin-block: 0.75rem 0; }
       .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
@@ -79,8 +80,13 @@
       .comparison { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.9rem; line-height: 1.6; }
       .comparison th, .comparison td { padding: 0.55rem 0.35rem; border-bottom: 1px solid var(--rule); text-align: start; vertical-align: top; }
       .comparison thead th { border-top: 1px solid var(--rule); }
+      .report-comparison th:first-child, .level-comparison th:first-child { width: 34%; }
       .agent-comparison th:first-child { width: 25%; }
       .workflow-comparison th:first-child { width: 34%; }
+      .sample-comparison { margin-top: 0.8rem; }
+      .sample-comparison th:first-child { width: 18%; }
+      .level-focus { background: var(--diagram-wash); }
+      .review-examples { padding-inline-start: 1.35rem; }
       .pr-states { font-size: 0.95rem; }
       .pr-states > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0.6rem; border-bottom: 1px solid var(--rule); padding-block: 0.35rem; }
       .pr-states dt { font-weight: 700; }
@@ -127,15 +133,17 @@
         <a href="#factory">從 issue 到 PR</a>
         <a href="#checks">完整檢查</a>
         <a href="#merge">一次合一項</a>
+        <a href="#review-boundary">人工審查的界線</a>
         <a href="#your-turn">換你接手</a>
       </nav>
 
       <section class="takeaways reading" aria-labelledby="takeaways-title">
-        <h2 id="takeaways-title">Day 4 的三個重點</h2>
+        <h2 id="takeaways-title">用三個練習讀今天的故事</h2>
+        <p>先試著回答，再展開每段的答案核對。</p>
         <ul>
-          <li><strong>共用基礎。</strong>先合併帳本，讓四份報表從同一份帳取數。</li>
-          <li><strong>雲端交接。</strong>每個 issue 各有一條分支，代理留下決策和審查紀錄。</li>
-          <li><strong>人工把關。</strong>整合負責人跑完整檢查，一次合併一項。</li>
+          <li><a href="#trace-amount">追一筆數字</a>。同一張發票，在四份報表各看得到什麼？</li>
+          <li><a href="#check-evidence">看兩道檢查</a>。端對端測試亮紅燈，該改畫面還是改測試？</li>
+          <li><a href="#review-boundary">決定誰能核准</a>。誰可以核准說明文字和分錄的改動？</li>
         </ul>
       </section>
 
@@ -210,7 +218,7 @@
             <figcaption>收到款項時再記一筆，增加現金，同時減少應收帳款。</figcaption>
           </figure>
 
-          <p>阿哲先只開一個 Books issue，請代理做共用帳本、查詢介面和 Accounting 選單。等帳本併入 <code>main</code>，才讓五項工作並行。四份報表共用同一份帳，第五項讓已接受的報價可以轉成發票。</p>
+          <p>阿哲先只開一個 Books issue，請代理做共用帳本、查詢介面和 Accounting 選單。開票、登記收款或輸入供應商帳單等事件都會留下分錄，每筆借貸金額都要相等。帳本併入 <code>main</code> 後，四份報表才能共用這些紀錄。報價轉發票也在同一批開工，讓已接受的報價可以建立發票。</p>
           <figure class="diagram">
             <!-- Tree. The fifth branch starts from the same main but sits outside the reports' ledger dependency. -->
             <svg viewBox="0 0 384 284" role="img" aria-labelledby="reports-title" aria-describedby="reports-desc">
@@ -234,6 +242,29 @@
             </svg>
             <figcaption>例如損益表上的收入可以點進去看分錄，從分錄再回到原始發票。</figcaption>
           </figure>
+
+          <h3 id="trace-amount">練習一｜用四份報表追一張發票</h3>
+          <p>會議室案在 6 月 1 日開出 NT$1,100 的發票，含未稅 NT$1,000 和稅 NT$100。發票在 6 月 20 日到期，客戶在 6 月 30 日一次付清。先想想 6 月 25 日會看到什麼，再想結清後哪些數字會變。損益表兩次都看六月，資產負債表和帳齡分析則用各自的日期。</p>
+          <table class="comparison report-comparison" aria-label="四份報表各回答什麼問題">
+            <thead>
+              <tr><th scope="col">報表</th><th scope="col">用它回答</th><th scope="col">去哪裡查</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">損益表</th><td>這筆交易帶來多少收入？</td><td>看六月收入，點數字可查分錄。</td></tr>
+              <tr><th scope="row">資產負債表</th><td>指定日期還有多少應收？</td><td>切到當天，看現金與應收帳款。</td></tr>
+              <tr><th scope="row">分錄</th><td>這筆金額從哪裡來？</td><td>追到開票和收款各自留下的紀錄。</td></tr>
+              <tr><th scope="row">帳齡分析</th><td>客戶還欠多少、逾期幾天？</td><td>看客戶的未清金額和逾期區間。</td></tr>
+            </tbody>
+          </table>
+          <details>
+            <summary>核對開票和收款後的四份報表</summary>
+            <ul>
+              <li><strong>損益表。</strong>開票時就記入六月收入 NT$1,000。收款後仍是同一筆收入。</li>
+              <li><strong>資產負債表。</strong>6 月 25 日，這張發票帶來 NT$1,100 應收與 NT$100 應付稅款。全額收款後，這筆應收歸零，現金增加 NT$1,100，應付稅款仍是 NT$100。</li>
+              <li><strong>分錄。</strong>開票的分錄保留。收款另外記一筆，借記現金、貸記應收帳款，各 NT$1,100。</li>
+              <li><strong>帳齡分析。</strong>6 月 25 日逾期 5 天，NT$1,100 落在逾期 1 至 30 天。結清後，這張發票移出未清款項。</li>
+            </ul>
+          </details>
         </section>
 
         <section class="scene" id="shared-agents" aria-labelledby="shared-agents-title">
@@ -407,7 +438,7 @@
           </details>
 
           <h3>五個 issue 一起做，PR 一份一份合</h3>
-          <p>帳本合併後，阿哲替五個 issue 貼上標籤。每個 issue 各啟動一次工廠，在各自的 GitHub 執行環境和分支裡工作。損益表寫程式時，帳齡分析也可以同時開工。</p>
+          <p>帳本合併後，四份報表各由一個貼上 <code>factory</code> 標籤的 issue 開工。第五項是報價轉發票，Ed 在課程影片裡用手機從 Claude Code 網頁版啟動這項工作。下面是課程 checkpoint 的五項提交紀錄。損益表寫程式時，帳齡分析也能在自己的分支上進行。</p>
           <figure class="diagram">
             <!-- Gantt. x = 124 + 42 × elapsed hours since books merge (52fe0cb). -->
             <svg viewBox="0 0 384 293" role="img" aria-labelledby="parallel-title" aria-describedby="parallel-desc">
@@ -450,6 +481,7 @@
 
         <section class="scene" id="checks" aria-labelledby="checks-title">
           <h2 id="checks-title">快速檢查通過以後</h2>
+          <p>工廠先請另一位代理讀改動。這次從帳本到報表，審查報告共列三項重要發現。建置代理修正了零元期初餘額仍會產生空分錄的問題，也讓帳齡分析的圖表提示可用鍵盤開啟。第三項是資產負債表的範例資料可能讓現金流低於零，代理核對後確認原本資料就符合條件。</p>
           <p>阿哲收到已經標為 ready 的 PR，先看改動和審查報告，再到本機的分支上跑完整檢查。這時才跑到工廠寫的端對端測試。</p>
           <figure class="diagram">
             <!-- Comparison. Shared checks and the checks first exercised by the lead. -->
@@ -472,6 +504,13 @@
           <details>
             <summary>8 項失敗分布在哪裡？</summary>
             <p>損益表 3 項、資產負債表 2 項、分錄 1 項、帳齡分析 2 項。這是 Ed 這次執行的結果。<a href="week2day4.html#results">查看完整檢查與審查紀錄</a></p>
+          </details>
+
+          <h3 id="check-evidence">練習二｜紅燈亮了，該改哪裡？</h3>
+          <p>代理讀改動時可以提出疑點，端對端測試則會實際操作頁面。有一項損益表測試預期頁面有兩處 <code>so far</code>（截至目前），實際找到三處。阿哲該從畫面移除第三處，還是修改測試？先想一想，他需要確認第三處是給誰用的。</p>
+          <details>
+            <summary>看看阿哲怎麼判斷這個紅燈</summary>
+            <p>前兩處分別在期間切換器和圖表的當月欄下方。第三處在供螢幕閱讀器使用的圖表資料表，提供同樣的當月資訊。Ed 核對三處都有用途後，把測試的預期從兩處改成三處，保留這項輔助資訊，再用完整檢查驗證。</p>
           </details>
         </section>
 
@@ -512,6 +551,85 @@
           </details>
         </section>
 
+        <section class="scene" id="review-boundary" aria-labelledby="review-boundary-title">
+          <h2 id="review-boundary-title">誰有權讓改動進入 main？</h2>
+          <p>審查是在找問題，核准是在決定這份改動能不能合併。在 Accountable，新的代理先審查，阿哲讀變更、跑完整檢查，再決定是否合併每份 PR。有人把這項決定交給代理，授權範圍則由團隊設定。</p>
+          <ul class="review-examples">
+            <li><strong>每件都有人審查。</strong>課程以 Stripe 為例，代理每週開出超過 1,000 份 PR，仍逐份由人審查。</li>
+            <li><strong>代理依書面政策核准低風險變更。</strong>簡報引用 Assembled 的案例，當時有 43% 的合併由代理按政策核准。</li>
+            <li><strong>由代理自主發布。</strong>簡報引述 Spawn 創辦人的說法，他們讓代理直接發布變更，省去逐件的 PR 審查。</li>
+          </ul>
+          <p><a href="week2day4.html#how-far">查看課程引用的人工審查案例</a></p>
+
+          <h3 id="approval-practice">練習三｜按規則分派兩份 PR</h3>
+          <p>假設團隊有一條書面政策：只有改報表說明文字、且附有對應測試結果的 PR，才授權代理核准。其他改動交給人審查。現在有兩份 PR 都附上測試結果。一份只修正損益表的說明用詞，另一份修改開票時的稅額分錄。你會交給誰，核准前會看哪項證據？</p>
+          <figure class="diagram">
+            <!-- Flowchart. The decision reflects the exercise's hypothetical approval policy. -->
+            <svg viewBox="0 0 384 283" role="img" aria-labelledby="approval-title" aria-describedby="approval-desc">
+              <title id="approval-title">教學用政策如何判斷誰能核准</title>
+              <desc id="approval-desc">判斷 PR 是否只改說明文字且有測試證據。符合時代理可核准。其他情況由人審查。</desc>
+              <defs>
+                <marker id="approval-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <g class="edge" marker-end="url(#approval-arrow)">
+                <path d="M320 86 H342 Q350 86 350 94 V172 Q350 180 342 180 H292 Q284 180 284 188 V222" />
+                <path d="M176 164 V173 Q176 181 168 181 H108 Q100 181 100 189 V222" />
+              </g>
+              <path class="focus-node" d="M176 8 L320 86 L176 164 L32 86 Z" />
+              <rect class="node" x="16" y="222" width="168" height="48" rx="6" />
+              <rect class="node" x="200" y="222" width="168" height="48" rx="6" />
+              <g text-anchor="middle">
+                <text class="svg-emphasis" x="176" y="78">只改說明文字</text>
+                <text class="svg-emphasis" x="176" y="105">且有測試證據？</text>
+                <text class="svg-muted svg-small" x="133" y="207">其他</text>
+                <text class="svg-muted svg-small" x="317" y="207">符合</text>
+                <text x="100" y="253">交給人審查</text>
+                <text x="284" y="253">代理可核准</text>
+              </g>
+            </svg>
+            <figcaption>圖上用的是本題假設的政策。Accountable 這次由阿哲核准每份 PR。</figcaption>
+          </figure>
+          <details>
+            <summary>依這條政策核對兩份 PR</summary>
+            <p>說明文字可交給代理核准。先看差異，確認只改文字，再看相關頁面的測試結果。稅額分錄交給人審查，核對發票的未稅、稅額和總額是否記到正確科目，以及借貸是否相等。即使兩份 PR 的測試都通過，核准的人仍依改動範圍決定。</p>
+          </details>
+
+          <h3 id="adoption-levels">同一項功能，五個採用層級</h3>
+          <p>回到「點損益表的收入，可以查看分錄」這項需求。觀察每一層把哪部分工作交給代理，以及人在哪裡接手。</p>
+          <table class="comparison level-comparison" aria-label="同一項功能在五個代理採用層級的做法">
+            <thead>
+              <tr><th scope="col">採用層級</th><th scope="col">收入連結怎麼做出來</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">1 · 自動完成</th><td>佳穎打程式時，編輯器幫她補齊一段顯示收入的程式碼。</td></tr>
+              <tr><th scope="row">2 · 個人代理</th><td>佳穎主動請自己的代理加上連結、跑測試，再親自交件。</td></tr>
+              <tr class="level-focus"><th scope="row">3 · 團隊流程</th><td>團隊共用驗收條件和審查規則，交件時一起附上測試證據。</td></tr>
+              <tr><th scope="row">4 · 受監督的隊友</th><td>工廠接到 issue 自己做到 ready PR，再由阿哲檢查並核准。</td></tr>
+              <tr><th scope="row">5 · 自主交付</th><td>在約定範圍內，代理自行接題、驗證、合併和發布。團隊訂下規則並監督結果。</td></tr>
+            </tbody>
+          </table>
+          <p>本週可以先練第 3 層。寫一句全隊都能核對的驗收條件，例如「點六月收入後，畫面要列出構成該金額的分錄」。再寫下誰審查、交件時要附哪個測試結果。今天的工廠讓你看到第 4 層如何把工作交給代理。</p>
+          <details>
+            <summary>71% 的分母是什麼？</summary>
+            <p>簡報在 2026 年 10 月 26 日的 49,802 則軟體職缺裡，找到 8,708 則（約 17.5%）提到 AI 輔助開發。71% 用這 8,708 則當分母，每則依職缺描述的最高層級分類。表中「大型公司團隊」一欄則是課程對一家大型公司團隊分布的估計。</p>
+            <table class="comparison sample-comparison" aria-label="課程的大型公司團隊估計與職缺樣本">
+              <thead>
+                <tr><th scope="col">層級</th><th scope="col">大型公司團隊估計</th><th scope="col">提到 AI 輔助開發的職缺</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">1</th><td>25%</td><td>簡報未列</td></tr>
+                <tr><th scope="row">2</th><td>60%</td><td>71%（6,194 則）</td></tr>
+                <tr><th scope="row">3</th><td>10%</td><td>28%（2,470 則）</td></tr>
+                <tr><th scope="row">4</th><td>3%</td><td>0.5%（43 則）</td></tr>
+                <tr><th scope="row">5</th><td>不到 1%</td><td>1 則</td></tr>
+              </tbody>
+            </table>
+            <p><a href="week2day4.html#levels">查看兩組比例的課程來源</a></p>
+          </details>
+        </section>
+
         <section class="scene" id="your-turn" aria-labelledby="your-turn-title">
           <h2 id="your-turn-title">換你接手</h2>
           <p>佳穎把同一個 repo 裡的發票修正 PR 從 draft 轉成 ready。同一時間，工廠剛開出損益表的 draft PR。兩份 PR 會分別由誰審查？</p>
@@ -525,12 +643,12 @@
             <p>等合併代理把最新的 <code>main</code> 帶進帳齡分析分支。抓下更新後的分支，讀改動和審查紀錄，在本機跑 <code>npm run check</code>。有失敗就查原因、在分支修正並重跑，驗證通過後再合併。</p>
           </details>
           <details>
-            <summary>到課程 checkpoint 看兩個時間點</summary>
+            <summary>選做｜到課程 checkpoint 用範例資料實作</summary>
             <ul>
               <li><code>week2day4-books</code>。讀帳本的 <code>intent.md</code>，在 <code>Decisions</code> 找出 Accounting 選單的放置理由。</li>
-              <li><code>week2day4-end</code>。從姓名縮寫選單打開損益表，點一個收入數字，沿分錄找回原始發票。</li>
+              <li><code>week2day4-end</code>。從姓名縮寫選單進入 Accounting，點損益表的收入，沿分錄找回一張範例發票。再在同一張發票未清的日期，查看資產負債表的應收和帳齡分析的逾期區間。</li>
             </ul>
-            <p>分支切換、範例資料與啟動步驟見 <a href="week2day4.html#progress">Day 4 完整筆記的 checkpoint 練習</a>。</p>
+            <p>可跟著完整筆記準備範例資料、開啟四份報表，再查看 PR 的審查紀錄。<a href="week2day4.html#progress">checkpoint 從哪裡開始</a> · <a href="week2day4.html#step-4">四份報表的操作</a> · <a href="week2day4.html#step-5">找交接文件</a></p>
           </details>
         </section>
       </article>

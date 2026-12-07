@@ -215,6 +215,7 @@ main { display: grid; gap: 24px; }
   <p class="lede">把檢核表貼到自己的專案或 PR。每次從本機驗收起步，有共用 CI、外部服務或部署需求時，再加上對應的檢查。</p>
   <nav class="jump-links" aria-label="頁面導覽">
     <a class="primary" href="#workflow-template">取得 workflow 檢核表</a>
+    <a href="project-development-flow-story.html">先看圖解故事版</a>
     <a href="#starting-points">選擇專案起點</a>
     <a href="#spec-structure">組織與維護產品規格</a>
     <a href="#workflow">跳到開發流程圖</a>
@@ -446,7 +447,7 @@ main { display: grid; gap: 24px; }
             </div>
             <div class="flow-next" aria-hidden="true"><span>已有改善流程</span></div>
           </li>
-          <li class="flow-row">
+          <li class="flow-row" id="improve">
             <div class="node">
               <h3>改善 harness</h3>
               <p>依 <code>IMPROVE.md</code> 記下 Important 問題的實際觸發條件，和原計畫的 Proof 對照。確認回歸測試重現該情境，且會由完整檢查執行。</p>

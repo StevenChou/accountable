@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="跟著佳穎的一項變更走完 Accountable 的六個開發階段，看代理讀哪些檔案、四層檢查各攔什麼、審查之後為什麼還有四步才能合併。" />
+    <title>檢查都通過了，佳穎為什麼還不能合併？｜Accountable 開發流程</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f6f2e9;
+        --ink: #202826;
+        --muted: #505851;
+        --rule: #c8c1b3;
+        --accent: #173c31;
+        --diagram-accent: #943f2d;
+        --diagram-wash: #f2ded3;
+        --terminal: #222c28;
+        --terminal-ink: #f6f2e9;
+        --terminal-rule: #5a665f;
+        --failure: #ffb5a0;
+        --serif: Georgia, "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+        --sans: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.85 var(--sans); }
+      a { color: var(--accent); text-underline-offset: 0.22em; }
+      a:hover { text-decoration-thickness: 2px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+      h1, h2, p, figure, ul, ol, dl, dd { margin: 0; }
+      h1, h2 { font-family: var(--serif); text-wrap: balance; }
+      h1 { font-size: clamp(2.25rem, 4.75vw, 3.625rem); line-height: 1.2; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(1.7rem, 3.5vw, 2.55rem); line-height: 1.35; letter-spacing: -0.025em; }
+      h3 { margin: 0; font-size: 1.15rem; line-height: 1.5; }
+      code { font: 0.87em var(--mono); overflow-wrap: anywhere; }
+      .frame { width: min(100% - 2rem, 69rem); margin-inline: auto; }
+      .reading { width: min(100% - 2rem, 41rem); margin-inline: auto; }
+      .skip { position: absolute; inset: 0 auto auto 1rem; padding: 0.35rem 0.7rem; z-index: 1; }
+      .skip:not(:focus) { clip-path: inset(50%); }
+      .skip:focus { background: var(--paper); }
+
+      .masthead { padding-block: 0.95rem; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 0.83rem; letter-spacing: 0.05em; }
+      .masthead strong { margin-inline-end: 0.7rem; color: var(--ink); }
+      .opening { padding-block: clamp(2.5rem, 7vw, 6.25rem) clamp(2rem, 5vw, 3.6rem); }
+      .hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem); }
+      .hero p { margin-top: 1.35rem; max-width: 35rem; color: var(--muted); }
+      .results { background: var(--terminal); color: var(--terminal-ink); padding: clamp(0.9rem, 2.5vw, 1.65rem); }
+      .results > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.65rem; padding-block: 0.7rem; }
+      .results > div + div { border-top: 1px solid var(--terminal-rule); }
+      .results dt, .results dd { font-size: 0.88rem; }
+      .results dt { min-width: 0; }
+      .results code { font-size: 0.95em; }
+      .failure { color: var(--failure); font-weight: 700; }
+      .chapters { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; padding-block: 0.9rem; border-block: 1px solid var(--rule); font-size: 0.9rem; }
+      .takeaways, .overview { padding-block: 1.4rem; border-bottom: 1px solid var(--rule); }
+      .takeaways h2, .overview h2 { font: 700 1.2rem/1.4 var(--sans); }
+      .takeaways p, .overview p { margin-top: 0.45rem; }
+      .takeaways ul { margin-top: 0.6rem; padding-inline-start: 1.35rem; }
+      .overview .diagram { margin-block: 0.75rem 0; }
+      .scene { padding-block: clamp(2.2rem, 6vw, 4rem); scroll-margin-top: 1rem; }
+      .scene + .scene { border-top: 1px solid var(--rule); }
+      .scene > * + * { margin-top: 1rem; }
+      .diagram { margin-block: 1.65rem; }
+      .diagram svg { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; }
+      .diagram figcaption { max-width: 35rem; margin: 0.65rem auto 0; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
+      .diagram text { fill: var(--ink); font: 19px var(--sans); }
+      .diagram .svg-code, .diagram .svg-code text { font-family: var(--mono); }
+      .diagram .svg-small, .diagram .svg-small text { font-size: 17px; }
+      .diagram .svg-muted, .diagram .svg-muted text { fill: var(--muted); }
+      .diagram .svg-emphasis, .diagram .svg-emphasis text { font-weight: 700; }
+      .diagram .svg-light, .diagram .svg-light text { fill: var(--terminal-ink); }
+      .diagram .guide { stroke: var(--rule); stroke-width: 1; fill: none; }
+      .diagram .edge { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+      .diagram .node { fill: var(--paper); stroke: var(--muted); stroke-width: 1.25; }
+      .diagram .focus-node { fill: var(--diagram-wash); stroke: var(--diagram-accent); stroke-width: 1.75; }
+      .diagram .hub-node { fill: var(--terminal); stroke: var(--terminal); }
+      .diagram .gap-node { fill: none; stroke: var(--diagram-accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+      .diagram .boundary { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; }
+      .comparison { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.9rem; line-height: 1.6; }
+      .comparison th, .comparison td { padding: 0.55rem 0.35rem; border-bottom: 1px solid var(--rule); text-align: start; vertical-align: top; }
+      .comparison thead th { border-top: 1px solid var(--rule); }
+      .file-comparison th:first-child { width: 34%; }
+      .commit-comparison th:first-child { width: 18%; }
+      .layer-comparison th:first-child, .fill-comparison th:first-child { width: 30%; }
+      .review-comparison th:first-child, .improve-comparison th:first-child { width: 32%; }
+      .day-comparison th:first-child { width: 16%; }
+      .day-comparison th:last-child { width: 22%; }
+      .fill-comparison td:last-child { border-bottom-style: dashed; }
+      .scene > h3 { margin-top: 2rem; }
+      .scene ol, .scene > ul { padding-inline-start: 1.35rem; }
+      details { border-block: 1px solid var(--rule); padding: 0.8rem 0.2rem; }
+      summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+      details p, details ul, details ol { margin-top: 0.65rem; }
+      details ul, details ol, .sources ul { padding-inline-start: 1.35rem; }
+      li + li { margin-top: 0.35rem; }
+      .sources { border-top: 1px solid var(--rule); padding-block: 2rem 2.5rem; color: var(--muted); font-size: 0.875rem; }
+      .sources h2 { color: var(--ink); font: 700 1rem var(--sans); }
+      .sources > * + * { margin-top: 0.65rem; }
+
+      @media (max-width: 45rem) {
+        .hero { grid-template-columns: minmax(0, 1fr); }
+        h1 { font-size: clamp(1.75rem, 9vw, 2.25rem); }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <a class="skip" href="#story">跳到故事</a>
+    <header class="masthead frame"><strong>AI SDLC</strong> 專案開發流程 · 故事版</header>
+
+    <main id="story" tabindex="-1">
+      <header class="opening frame">
+        <div class="hero">
+          <div>
+            <h1>檢查都通過了，<br />佳穎為什麼還不能合併？</h1>
+            <p>佳穎要把商機移入議價時的預設成交機率從 75% 改成 60%。代理結束回合時的快速檢查、她在本機跑的完整檢查、推上去的分支 CI 都通過。唯讀的 reviewer 回報一項 Important。</p>
+          </div>
+          <dl class="results" aria-label="佳穎這次變更在合併前的結果">
+            <div><dt><code>npm run check:quick</code>（Stop hook）</dt><dd>通過</dd></div>
+            <div><dt><code>npm run check</code>（本機）</dt><dd>通過</dd></div>
+            <div><dt><code>reviewer</code>（Deploy）</dt><dd class="failure">1 項 Important</dd></div>
+          </dl>
+        </div>
+      </header>
+
+      <nav class="chapters frame" aria-label="故事章節">
+        <a href="#overview">六個階段</a>
+        <a href="#memory">記憶在 repo</a>
+        <a href="#one-change">一句成功標準</a>
+        <a href="#handoff">誰做哪一步</a>
+        <a href="#checks">四層檢查</a>
+        <a href="#deploy">最後一關</a>
+        <a href="#improve">讓下一次更順</a>
+        <a href="#evolution">流程怎麼長出來</a>
+        <a href="#your-turn">換你接手</a>
+      </nav>
+
+      <section class="takeaways reading" aria-labelledby="takeaways-title">
+        <h2 id="takeaways-title">用三個練習讀這套流程</h2>
+        <p>先試著回答，再展開每段的答案核對。</p>
+        <ul>
+          <li><a href="#missing-layer">你的專案缺哪一層檢查</a>。四層自動檢查，先補哪兩層？</li>
+          <li><a href="#stage-return">這個失敗該回哪一階段</a>。四種紅燈，各回到哪裡、重新收集什麼證據？</li>
+          <li><a href="#finding-home">這項發現該寫進哪個檔案</a>。規則、審查政策、標準，還是自動檢查？</li>
+        </ul>
+      </section>
+
+      <section class="overview reading" id="overview" aria-labelledby="overview-title">
+        <h2 id="overview-title">六個階段，一項變更</h2>
+        <p>每項變更都在自己的分支走完六個階段。每個階段結束留下一樣東西和一筆提交。</p>
+        <figure class="diagram">
+          <!-- Steps. Deploy is the stage the opening question is about. -->
+          <svg viewBox="0 0 384 388" role="img" aria-labelledby="stage-steps-title" aria-describedby="stage-steps-desc">
+            <title id="stage-steps-title">一項變更的六個階段</title>
+            <desc id="stage-steps-desc">Plan 寫 intent.md，Design 寫規格差異，Build 寫 plan.md 再實作，Test 跑檢查並驗收，Deploy 審查、改善 harness 並合併，Maintain 在交付版本試用並記下想法。</desc>
+            <rect x="4" y="260" width="376" height="64" rx="6" fill="var(--diagram-wash)" />
+            <path class="guide" d="M32 36 V356" />
+            <circle class="node" cx="32" cy="36" r="18" />
+            <circle class="node" cx="32" cy="100" r="18" />
+            <circle class="node" cx="32" cy="164" r="18" />
+            <circle class="node" cx="32" cy="228" r="18" />
+            <circle class="focus-node" cx="32" cy="292" r="18" />
+            <circle class="node" cx="32" cy="356" r="18" />
+            <g text-anchor="middle">
+              <text class="svg-code" x="32" y="43">01</text>
+              <text class="svg-code" x="32" y="107">02</text>
+              <text class="svg-code" x="32" y="171">03</text>
+              <text class="svg-code" x="32" y="235">04</text>
+              <text class="svg-code svg-emphasis" x="32" y="299">05</text>
+              <text class="svg-code" x="32" y="363">06</text>
+            </g>
+            <g class="svg-emphasis">
+              <text x="72" y="28">Plan · 寫下意圖</text>
+              <text x="72" y="92">Design · 改規格</text>
+              <text x="72" y="156">Build · 計畫與實作</text>
+              <text x="72" y="220">Test · 檢查與驗收</text>
+              <text x="72" y="284">Deploy · 審查到合併</text>
+              <text x="72" y="348">Maintain · 試用與記錄</text>
+            </g>
+            <g class="svg-muted">
+              <text x="72" y="54"><tspan class="svg-code">intent.md</tspan> 的問題與成功標準</text>
+              <text x="72" y="118">規格差異寫出變更後的行為</text>
+              <text x="72" y="182"><tspan class="svg-code">plan.md</tspan> 的 Proof，再分段實作</text>
+              <text x="72" y="246">完整檢查、截圖、親手驗收</text>
+              <text x="72" y="310">審查、改善 harness、驗證、合併</text>
+              <text x="72" y="374">想法寫進 <tspan class="svg-code">STATUS.md</tspan>，下次規劃用</text>
+            </g>
+          </svg>
+          <figcaption>提交訊息以階段名開頭，例如 <code>Plan: intent.md agreed</code>、<code>Deploy: review fixes</code>。本頁沿用 Week 2 故事的佳穎與阿哲，變更內容為教學改編。<a href="project-development-flow.html#workflow">舊頁的逐步說明與完成判準</a></figcaption>
+        </figure>
+      </section>
+
+      <article class="reading" aria-label="Accountable 的開發流程">
+        <section class="scene" id="memory" aria-labelledby="memory-title">
+          <h2 id="memory-title">代理的記憶放在 repo 裡</h2>
+          <p>佳穎開一條分支 <code>negotiation-probability</code>，請代理開工。代理不靠聊天紀錄記住產品，每次從 <code>AGENTS.md</code> 讀起。這份檔案寫了規格入口在哪、這次變更的文件放哪、寫程式要照什麼標準、合併前要跑什麼檢查。</p>
+          <figure class="diagram">
+            <!-- Tree. The entry file and the area specs the change touches are the two things the agent reads first. -->
+            <svg viewBox="0 0 384 520" role="img" aria-labelledby="memory-tree-title" aria-describedby="memory-tree-desc">
+              <title id="memory-tree-title">代理每次開工讀的檔案</title>
+              <desc id="memory-tree-desc">AGENTS.md 是入口。它指向規格入口 docs/spec.md 與 12 個區域規格、這次變更的 docs/changes 資料夾、撰寫標準、審查政策、改善步驟與專案進度。</desc>
+              <path class="edge" d="M24 60 V486 M24 102 H40 M24 230 H40 M24 294 H40 M24 358 H40 M24 422 H40 M24 486 H40 M56 128 V166 H72" />
+              <rect class="focus-node" x="8" y="8" width="368" height="52" rx="6" />
+              <rect class="node" x="40" y="76" width="336" height="52" rx="6" />
+              <rect class="focus-node" x="72" y="140" width="304" height="52" rx="6" />
+              <rect class="node" x="40" y="204" width="336" height="52" rx="6" />
+              <rect class="node" x="40" y="268" width="336" height="52" rx="6" />
+              <rect class="node" x="40" y="332" width="336" height="52" rx="6" />
+              <rect class="node" x="40" y="396" width="336" height="52" rx="6" />
+              <rect class="node" x="40" y="460" width="336" height="52" rx="6" />
+              <text class="svg-code svg-emphasis" x="20" y="30">AGENTS.md</text>
+              <text class="svg-small svg-muted" x="20" y="53">開工先讀：規則、閱讀順序、檢查指令</text>
+              <text class="svg-code" x="52" y="98">docs/spec.md</text>
+              <text class="svg-small svg-muted" x="52" y="121">產品摘要與規格索引</text>
+              <text class="svg-code svg-emphasis" x="84" y="162">docs/specs/&lt;area&gt;.md</text>
+              <text class="svg-small svg-muted" x="84" y="185">12 個區域，只讀這次碰到的</text>
+              <text class="svg-code" x="52" y="226">docs/changes/&lt;branch&gt;/</text>
+              <text class="svg-small svg-muted" x="52" y="249">這次變更的 intent、plan、review</text>
+              <text class="svg-code" x="52" y="290">docs/STANDARDS.md</text>
+              <text class="svg-small svg-muted" x="52" y="313">撰寫標準，寫程式與審查時對照</text>
+              <text class="svg-code" x="52" y="354">docs/REVIEW.md</text>
+              <text class="svg-small svg-muted" x="52" y="377">審查政策：三個面向、Important、Nits</text>
+              <text class="svg-code" x="52" y="418">docs/IMPROVE.md</text>
+              <text class="svg-small svg-muted" x="52" y="441">Deploy 階段改善 harness 的四步</text>
+              <text class="svg-code" x="52" y="482">docs/STATUS.md</text>
+              <text class="svg-small svg-muted" x="52" y="505">完成的工作與 Ideas for later</text>
+            </svg>
+            <figcaption>代理只讀入口、索引和這次碰到的區域規格。改變使用者看得到的行為時，同一次變更要更新受影響的規格與驗收條件。</figcaption>
+          </figure>
+          <table class="comparison file-comparison" aria-label="每份檔案由誰在哪個階段讀寫">
+            <thead>
+              <tr><th scope="col">檔案</th><th scope="col">誰在哪個階段讀</th><th scope="col">什麼時候改</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><code>AGENTS.md</code></th><td>代理每次開工；reviewer 審查時</td><td>改善 harness 時</td></tr>
+              <tr><th scope="row"><code>docs/spec.md</code>、<code>docs/specs/</code></th><td>代理在 Design；ui-check 與 reviewer 對照</td><td>Design 更新受影響的區域</td></tr>
+              <tr><th scope="row"><code>docs/changes/&lt;branch&gt;/</code></th><td>佳穎與代理在 Plan、Build；reviewer 在 Deploy</td><td>Plan 寫 intent.md，Build 寫 plan.md，Deploy 寫 review.md</td></tr>
+              <tr><th scope="row"><code>docs/STANDARDS.md</code></th><td>代理在 Build；reviewer</td><td>開發者手寫；回顧時補規則</td></tr>
+              <tr><th scope="row"><code>docs/REVIEW.md</code></th><td>reviewer</td><td>回顧時補檢核</td></tr>
+              <tr><th scope="row"><code>docs/IMPROVE.md</code></th><td>代理在 Deploy</td><td>每次 Deploy 的第 4 步</td></tr>
+              <tr><th scope="row"><code>docs/STATUS.md</code></th><td>下一次 Plan</td><td>每次完成工作</td></tr>
+            </tbody>
+          </table>
+          <details>
+            <summary>這次變更讀了哪幾份規格</summary>
+            <p>依索引讀 <code>pipeline.md</code>（階段表與看板規則）、<code>deals.md</code>（階段與機率欄位）、<code>statistics.md</code>（預期營收公式）、<code>activities.md</code>（系統活動）與 <code>acceptance.md</code>（第 4、6 項）。只有 <code>pipeline.md</code> 的一格要改，其餘四份引用同一張表。<a href="project-development-flow.html#spec-structure">規格怎麼組織與維護</a> · <a href="week1day4-claude-code.html#step-2">Day 4 把 repo 整理成記憶</a></p>
+          </details>
+        </section>
+
+        <section class="scene" id="one-change" aria-labelledby="one-change-title">
+          <h2 id="one-change-title">一句成功標準，三個地方要對得上</h2>
+          <p>Plan 階段，代理訪談佳穎後把答案寫進 <code>intent.md</code>：問題、預期成果、限制、本次範圍之外、成功標準。Design 階段改規格，這次只改 <code>docs/specs/pipeline.md</code> 階段表的一格。Build 階段先寫 <code>plan.md</code>，其中的 Proof 要把每條成功標準對到一項測試。</p>
+          <figure class="diagram">
+            <!-- Requirement traceability. The S2 row carries the gap the review later finds. -->
+            <svg viewBox="0 0 384 364" role="img" aria-labelledby="trace-grid-title" aria-describedby="trace-grid-desc">
+              <title id="trace-grid-title">四條成功標準各對到的規格與測試</title>
+              <desc id="trace-grid-desc">S1 拖放到議價由 Playwright 驗證，S2 表單換階段只有 pytest 驗存入值而沒有驗表單預填，S3 已存機率不變由 pytest 驗證，S4 系統活動由 Playwright 驗證。</desc>
+              <rect class="node" x="8" y="40" width="368" height="72" rx="6" />
+              <rect class="focus-node" x="8" y="120" width="368" height="72" rx="6" />
+              <rect class="node" x="8" y="200" width="368" height="72" rx="6" />
+              <rect class="node" x="8" y="280" width="368" height="72" rx="6" />
+              <path class="guide" d="M126 40 V352 M264 40 V352" />
+              <rect class="gap-node" x="266" y="154" width="108" height="30" rx="4" />
+              <g class="svg-emphasis" text-anchor="middle">
+                <text x="67" y="24">成功標準</text>
+                <text x="195" y="24">規格</text>
+                <text x="320" y="24">證明</text>
+              </g>
+              <g class="svg-small" text-anchor="middle">
+                <text x="67" y="68">S1 拖入議價</text>
+                <text x="67" y="94">卡片顯示 60%</text>
+                <text class="svg-code" x="195" y="68">pipeline.md</text>
+                <text x="195" y="94">階段預設表</text>
+                <text x="320" y="68">Playwright</text>
+                <text x="320" y="94">拖放測試</text>
+                <text class="svg-emphasis" x="67" y="148">S2 表單換階段</text>
+                <text x="67" y="174">存入 60%</text>
+                <text class="svg-code" x="195" y="148">pipeline.md</text>
+                <text x="195" y="174">表單同規則</text>
+                <text x="320" y="144">pytest 存值</text>
+                <text class="svg-muted" x="320" y="175">預填：無測試</text>
+                <text x="67" y="228">S3 已在議價</text>
+                <text x="67" y="254">機率不變</text>
+                <text class="svg-code" x="195" y="228">deals.md</text>
+                <text x="195" y="254">已存值不變</text>
+                <text x="320" y="228">pytest</text>
+                <text x="320" y="254">改名後不變</text>
+                <text x="67" y="308">S4 移入一次</text>
+                <text x="67" y="334">一筆系統活動</text>
+                <text class="svg-code" x="195" y="308">activities.md</text>
+                <text x="195" y="334">系統活動</text>
+                <text x="320" y="308">Playwright</text>
+                <text x="320" y="334">活動數為 1</text>
+              </g>
+            </svg>
+            <figcaption>四條成功標準各對到一條規格與一項測試。S2 的 Proof 只驗伺服器存入的值，表單畫面的預填沒有測試。這個缺口在 Deploy 階段由 reviewer 找到。</figcaption>
+          </figure>
+          <details>
+            <summary>這次的 intent.md 與 plan.md 寫了什麼</summary>
+            <ul>
+              <li><strong>intent.md。</strong>問題：近一季移入議價的商機約六成成交，75% 高估預期營收。限制：只改預設值，已存的機率不變，表單與看板用同一套規則。本次範圍之外：其他階段與使用者自訂機率。第五條成功標準是 <code>npm run check</code> 通過。</li>
+              <li><strong>plan.md。</strong>Files that change 列了 <code>backend/schema.py</code>、<code>frontend/src/domain.ts</code> 與三套測試。Risks 寫了「前後端兩張階段表不一致」，Proof 卻只驗了存入的值。</li>
+            </ul>
+            <p><a href="week1day3-claude-code.html#step-3">Day 3 訪談並更新 intent</a> · <a href="week1day3-claude-code.html#step-4">Day 3 寫 spec</a> · <a href="week1day4-claude-code.html#step-10">Day 4 讓 spec 描述變更後的產品</a> · <a href="week1day3-claude-code.html#step-6">Day 3 寫 plan</a></p>
+          </details>
+        </section>
+
+        <section class="scene" id="handoff" aria-labelledby="handoff-title">
+          <h2 id="handoff-title">誰做哪一步</h2>
+          <p>佳穎在每個階段的邊界確認：intent 寫得對不對、規格差異是不是她要的、計畫有沒有漏。代理負責寫與做。兩個子代理各在自己的工作階段執行：<code>ui-check</code> 用 Playwright 截圖，<code>reviewer</code> 唯讀審查。阿哲只在最後出現，核對證據後決定合併。</p>
+          <figure class="diagram">
+            <!-- Swimlane. The two handoffs that happen in a fresh session are the review and the merge decision. -->
+            <svg viewBox="0 0 384 820" role="img" aria-labelledby="handoff-lanes-title" aria-describedby="handoff-lanes-desc">
+              <title id="handoff-lanes-title">一項變更在四個角色之間的交接</title>
+              <desc id="handoff-lanes-desc">佳穎說明問題並確認意圖，代理讀索引、改規格、寫計畫，佳穎核對後代理在新的工作階段實作，ui-check 截圖，佳穎跑完整檢查並親手驗收，reviewer 唯讀審查，代理修正並寫回規則，阿哲核對證據後合併。</desc>
+              <defs>
+                <marker id="handoff-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <path class="guide" d="M4 39 H380 M98 4 V816 M192 4 V816 M286 4 V816" />
+              <g class="edge" marker-end="url(#handoff-arrow)">
+                <path d="M51 110 V115 Q51 123 59 123 H137 Q145 123 145 131 V136" />
+                <path d="M145 214 V219 Q145 227 137 227 H59 Q51 227 51 235 V240" />
+                <path d="M51 296 V301 Q51 309 59 309 H137 Q145 309 145 317 V322" />
+                <path d="M145 400 V405 Q145 413 153 413 H231 Q239 413 239 421 V426" />
+                <path d="M239 482 V487 Q239 495 231 495 H59 Q51 495 51 503 V508" />
+                <path d="M51 564 V569 Q51 577 59 577 H231 Q239 577 239 585 V590" />
+                <path d="M239 646 V651 Q239 659 231 659 H153 Q145 659 145 667 V672" />
+                <path d="M145 728 V733 Q145 741 153 741 H325 Q333 741 333 749 V754" />
+              </g>
+              <g class="svg-emphasis" text-anchor="middle">
+                <text x="51" y="28">佳穎</text>
+                <text x="145" y="28">她的代理</text>
+                <text x="239" y="28">子代理</text>
+                <text x="333" y="28">阿哲</text>
+              </g>
+              <rect class="node" x="6" y="54" width="90" height="56" rx="6" />
+              <rect class="node" x="100" y="136" width="90" height="78" rx="6" />
+              <rect class="node" x="6" y="240" width="90" height="56" rx="6" />
+              <rect class="node" x="100" y="322" width="90" height="78" rx="6" />
+              <rect class="node" x="194" y="426" width="90" height="56" rx="6" />
+              <rect class="node" x="6" y="508" width="90" height="56" rx="6" />
+              <rect class="focus-node" x="194" y="590" width="90" height="56" rx="6" />
+              <rect class="node" x="100" y="672" width="90" height="56" rx="6" />
+              <rect class="focus-node" x="288" y="754" width="90" height="56" rx="6" />
+              <g class="svg-small" text-anchor="middle">
+                <text x="51" y="78">說明問題</text>
+                <text x="51" y="100">確認意圖</text>
+                <text x="145" y="158">讀索引</text>
+                <text x="145" y="180">改規格</text>
+                <text x="145" y="202">寫計畫</text>
+                <text x="51" y="264">核對規格</text>
+                <text x="51" y="286">提問計畫</text>
+                <text x="145" y="344">在新的</text>
+                <text x="145" y="366">工作階段</text>
+                <text x="145" y="388">實作</text>
+                <text class="svg-code" x="239" y="450">ui-check</text>
+                <text x="239" y="472">截圖看板</text>
+                <text x="51" y="532">完整檢查</text>
+                <text x="51" y="554">親手驗收</text>
+                <text class="svg-code svg-emphasis" x="239" y="614">reviewer</text>
+                <text x="239" y="636">唯讀審查</text>
+                <text x="145" y="696">修正發現</text>
+                <text x="145" y="718">寫回規則</text>
+                <text class="svg-emphasis" x="333" y="778">核對證據</text>
+                <text x="333" y="800">合併</text>
+              </g>
+            </svg>
+            <figcaption>reviewer 與 ui-check 各在自己的工作階段執行。reviewer 的 Bash 被 <code>scripts/claude-reviewer-git.mjs</code> 限制為唯讀 Git 指令。代理每回合結束時，Stop hook 會跑 <code>npm run check:quick</code>。</figcaption>
+          </figure>
+          <p>每個階段結束，佳穎提交一次。分支上七筆提交的訊息都以階段名開頭。<code>main</code> 在這段期間沒有新提交，合併時直接快轉。</p>
+          <figure class="diagram">
+            <!-- Git graph. The commit main fast-forwards to is the one the full check and CI must have run on. -->
+            <svg viewBox="0 0 384 432" role="img" aria-labelledby="stage-commits-title" aria-describedby="stage-commits-desc">
+              <title id="stage-commits-title">一條變更分支的九筆提交</title>
+              <desc id="stage-commits-desc">變更分支從 main 分出，依序提交 Plan、Design、兩筆 Build、Test 與兩筆 Deploy。main 快轉到 Deploy: harness improved，之後的紀錄提交與 Maintain 提交直接在 main 上。</desc>
+              <path class="boundary" d="M40 52 V364" />
+              <path class="edge" d="M40 44 Q40 64 60 64 H76 Q96 64 96 84 V324 Q96 348 72 348 H64 Q40 348 40 372 V412" />
+              <text class="svg-code svg-small" x="50" y="18" text-anchor="end">main</text>
+              <text class="svg-small svg-emphasis" x="82" y="18">變更分支</text>
+              <circle class="node" cx="40" cy="44" r="6" />
+              <circle class="node" cx="96" cy="84" r="6" />
+              <circle class="node" cx="96" cy="124" r="6" />
+              <circle class="node" cx="96" cy="164" r="6" />
+              <circle class="node" cx="96" cy="204" r="6" />
+              <circle class="node" cx="96" cy="244" r="6" />
+              <circle class="node" cx="96" cy="284" r="6" />
+              <circle class="focus-node" cx="96" cy="324" r="8" />
+              <circle class="node" cx="40" cy="372" r="6" />
+              <circle class="node" cx="40" cy="412" r="6" />
+              <g class="svg-small svg-code">
+                <text class="svg-muted" x="116" y="49">main 的起點</text>
+                <text x="116" y="89">Plan: intent.md agreed</text>
+                <text x="116" y="129">Design: the spec</text>
+                <text x="116" y="169">Build: plan.md</text>
+                <text x="116" y="209">Build: negotiation 60%</text>
+                <text x="116" y="249">Test: checks and ui-check</text>
+                <text x="116" y="289">Deploy: review fixes</text>
+                <text class="svg-emphasis" x="116" y="329">Deploy: harness improved</text>
+                <text x="116" y="377">Deploy: record CI, merge</text>
+                <text x="116" y="417">Maintain: ideas for later</text>
+              </g>
+              <text class="svg-small svg-muted" x="116" y="350">待合併提交，main 快轉到這裡</text>
+            </svg>
+            <figcaption><code>Deploy: harness improved</code> 是待合併提交。佳穎對它跑完整檢查、推送、等 CI，阿哲核對後把 <code>main</code> 快轉到這一筆。之後的兩筆直接提交在 <code>main</code>。圖中較長的訊息以縮寫顯示，全文見下表。</figcaption>
+          </figure>
+          <table class="comparison commit-comparison" aria-label="六個階段的提交訊息與留下的檔案">
+            <thead>
+              <tr><th scope="col">階段</th><th scope="col">提交訊息</th><th scope="col">留下的檔案</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Plan</th><td><code>Plan: intent.md agreed</code></td><td><code>docs/changes/negotiation-probability/intent.md</code></td></tr>
+              <tr><th scope="row">Design</th><td><code>Design: the spec</code></td><td><code>docs/specs/pipeline.md</code> 的一格</td></tr>
+              <tr><th scope="row">Build</th><td><code>Build: plan.md</code>、<code>Build: negotiation 60%</code></td><td><code>plan.md</code>、<code>backend/schema.py</code>、三套測試</td></tr>
+              <tr><th scope="row">Test</th><td><code>Test: checks and ui-check</code></td><td>檢查輸出、<code>.playwright-mcp/pipeline.png</code></td></tr>
+              <tr><th scope="row">Deploy</th><td><code>Deploy: review fixes</code>、<code>Deploy: harness improved</code>、<code>Deploy: record passing CI and main merge</code></td><td><code>review.md</code>、<code>frontend/src/domain.ts</code>、<code>docs/REVIEW.md</code>、<code>docs/IMPROVE.md</code></td></tr>
+              <tr><th scope="row">Maintain</th><td><code>Maintain: ideas for later</code></td><td><code>docs/STATUS.md</code></td></tr>
+            </tbody>
+          </table>
+          <p><a href="week1day5-claude-code.html#step-2">Day 5 建立兩個子代理</a> · <a href="week1day4-claude-code.html#step-14">Day 4 用獨立 session 審查分支</a></p>
+        </section>
+
+        <section class="scene" id="checks" aria-labelledby="checks-title">
+          <h2 id="checks-title">四層檢查，各攔什麼</h2>
+          <p>佳穎的變更在合併前經過四層自動檢查。前三層都只跑 <code>check:quick</code>：格式、lint、型別、機密掃描和單元測試。Playwright 的端對端測試只在本機 <code>npm run check</code> 跑，所以 <code>AGENTS.md</code> 要求合併前對待合併提交跑一次完整檢查。</p>
+          <figure class="diagram">
+            <!-- Layer stack. The local full check is the only layer that runs the end-to-end tests. -->
+            <svg viewBox="0 0 384 332" role="img" aria-labelledby="check-layers-title" aria-describedby="check-layers-desc">
+              <title id="check-layers-title">合併前的四層自動檢查</title>
+              <desc id="check-layers-desc">由下而上是 pre-commit、代理回合結束的 Stop hook、每次推送的分支 CI，以及合併前在本機跑的完整檢查。只有最上層跑 Playwright 端對端測試。</desc>
+              <rect class="focus-node" x="8" y="8" width="368" height="72" rx="6" />
+              <rect class="node" x="8" y="88" width="368" height="72" rx="6" />
+              <rect class="node" x="8" y="168" width="368" height="72" rx="6" />
+              <rect class="node" x="8" y="248" width="368" height="72" rx="6" />
+              <text class="svg-emphasis" x="20" y="38">④ 本機 <tspan class="svg-code">npm run check</tspan></text>
+              <text class="svg-small svg-muted" x="20" y="64">只有這層跑 Playwright 端對端測試</text>
+              <text class="svg-emphasis" x="20" y="118">③ 分支 CI（GitHub Actions）</text>
+              <text class="svg-small svg-muted" x="20" y="144">gitleaks 掃全部歷史，再跑 <tspan class="svg-code">check:quick</tspan></text>
+              <text class="svg-emphasis" x="20" y="198">② Stop hook（代理回合結束）</text>
+              <text class="svg-small svg-muted" x="20" y="224">快速檢查：格式、lint、型別、機密、單元測試</text>
+              <text class="svg-emphasis" x="20" y="278">① pre-commit（lefthook）</text>
+              <text class="svg-small svg-muted" x="20" y="304">提交前格式、lint、型別與暫存檔機密掃描</text>
+            </svg>
+            <figcaption>由下而上，每一層比前一層多攔一種問題。沒有任何一層會跑的是手動驗收、ui-check 與 reviewer。</figcaption>
+          </figure>
+          <table class="comparison layer-comparison" aria-label="四層檢查各在什麼時候跑、多攔下什麼">
+            <thead>
+              <tr><th scope="col">層</th><th scope="col">什麼時候跑</th><th scope="col">多攔下什麼</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">pre-commit（<code>lefthook.yml</code>）</th><td>每次 <code>git commit</code> 前，只看暫存檔</td><td>格式、lint、型別、暫存檔裡的機密</td></tr>
+              <tr><th scope="row">Stop hook（<code>scripts/claude-stop-check.mjs</code>）</th><td>代理每回合結束</td><td>單元測試與覆蓋率。失敗時擋一次並回報</td></tr>
+              <tr><th scope="row">分支 CI（<code>.github/workflows/ci.yml</code>）</th><td>每次推送</td><td>全部 Git 歷史的機密；在 Linux 重跑快速檢查</td></tr>
+              <tr><th scope="row">本機 <code>npm run check</code></th><td>合併前，對待合併提交</td><td>Chrome 端對端測試</td></tr>
+            </tbody>
+          </table>
+          <details>
+            <summary><code>settings.json</code> 還擋了什麼</summary>
+            <p><code>.claude/settings.json</code> 拒絕代理讀取 <code>.env</code>，PreToolUse hook 擋下任何碰到 <code>.env</code> 的編輯或指令，<code>git push</code> 要先問人。reviewer 另有一支 hook，把它的 Bash 限制為唯讀 Git 指令。<a href="week1day4-claude-code.html#step-5">Day 4 把檢查接到 Git 與 Claude Code</a> · <a href="week1day4-claude-code.html#step-7">Day 4 用假金鑰驗證兩層防護</a></p>
+          </details>
+
+          <h3 id="missing-layer">練習一｜你的專案缺哪一層檢查</h3>
+          <p>把下表的 Accountable 那欄換成你的專案。沒有的層先留空，再決定先補哪一層。</p>
+          <table class="comparison fill-comparison" aria-label="對照自己專案的四層檢查">
+            <thead>
+              <tr><th scope="col">層</th><th scope="col">Accountable</th><th scope="col">你的專案</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">提交前</th><td>lefthook：格式、lint、型別、機密</td><td>　</td></tr>
+              <tr><th scope="row">代理回合結束</th><td>Stop hook 跑 <code>check:quick</code></td><td>　</td></tr>
+              <tr><th scope="row">每次推送</th><td>GitHub Actions 跑 gitleaks 與 <code>check:quick</code></td><td>　</td></tr>
+              <tr><th scope="row">合併前</th><td>本機 <code>npm run check</code>，含 Playwright</td><td>　</td></tr>
+            </tbody>
+          </table>
+          <details>
+            <summary>至少先補哪兩層</summary>
+            <p>提交前的格式與機密掃描，以及一條對待合併提交跑的完整檢查指令。前者擋住把金鑰提交進 Git，後者讓合併的依據是同一筆提交的完整結果。CI 與 Stop hook 都在重跑同一條快速指令，可以之後再接。<a href="week1day4-claude-code.html#step-4">Day 4 加入完整與快速檢查</a> · <a href="week1day5-claude-code.html#step-3">Day 5 接上快速 CI</a> · <a href="project-development-flow.html#merge-check">舊頁的待合併提交驗證</a></p>
+          </details>
+        </section>
+
+        <section class="scene" id="deploy" aria-labelledby="deploy-title">
+          <h2 id="deploy-title">合併前的最後一關</h2>
+          <p>Deploy 階段有五個動作。reviewer 在新的工作階段依 <code>docs/REVIEW.md</code> 審查三遍，只回報不修改。代理修正 Important 並重跑測試。接著依 <code>docs/IMPROVE.md</code> 改善 harness，對待合併提交跑 <code>npm run check</code>，推送後等 CI。最後由阿哲核對證據，決定合併。</p>
+          <p>一個人開發時，佳穎與阿哲是同一個人的兩個時刻：合併前換成審查者的角度，核對證據再按下合併。</p>
+          <figure class="diagram">
+            <!-- Flowchart. The Important decision and the human merge are the two gates. -->
+            <svg viewBox="0 0 384 554" role="img" aria-labelledby="deploy-flow-title" aria-describedby="deploy-flow-desc">
+              <title id="deploy-flow-title">Deploy 階段從審查到合併</title>
+              <desc id="deploy-flow-desc">reviewer 審查後，有 Important 就修正並回到審查；沒有就依 IMPROVE.md 改善 harness，對待合併提交跑完整檢查並推送等 CI。有失敗回 Build 修正；通過後由阿哲核對證據並合併。</desc>
+              <defs>
+                <marker id="deploy-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <g class="edge" marker-end="url(#deploy-arrow)">
+                <path d="M132 64 V84" />
+                <path d="M232 124 H256" />
+                <path d="M316 96 V44 Q316 36 308 36 H240" />
+                <path d="M132 164 V196" />
+                <path d="M132 252 V276" />
+                <path d="M132 354 V378" />
+                <path d="M232 418 H256" />
+                <path d="M316 390 V323 Q316 315 308 315 H240" />
+                <path d="M132 458 V490" />
+              </g>
+              <rect class="node" x="24" y="8" width="216" height="56" rx="6" />
+              <path class="focus-node" d="M132 84 L232 124 L132 164 L32 124 Z" />
+              <rect class="node" x="256" y="96" width="120" height="56" rx="6" />
+              <rect class="node" x="24" y="196" width="216" height="56" rx="6" />
+              <rect class="node" x="24" y="276" width="216" height="78" rx="6" />
+              <path class="node" d="M132 378 L232 418 L132 458 L32 418 Z" />
+              <rect class="node" x="256" y="390" width="120" height="56" rx="6" />
+              <rect class="focus-node" x="24" y="490" width="216" height="56" rx="6" />
+              <g text-anchor="middle">
+                <text class="svg-code" x="132" y="30">reviewer</text>
+                <text x="132" y="55">審查分支差異</text>
+                <text class="svg-emphasis" x="132" y="131">有 Important？</text>
+                <text class="svg-small" x="316" y="120">修正並重跑</text>
+                <text class="svg-small" x="316" y="142">受影響的測試</text>
+                <text x="132" y="218">依 <tspan class="svg-code">IMPROVE.md</tspan></text>
+                <text x="132" y="243">改善 harness</text>
+                <text x="132" y="299">對待合併提交跑</text>
+                <text class="svg-code" x="132" y="323">npm run check</text>
+                <text x="132" y="347">推送後等分支 CI</text>
+                <text class="svg-emphasis" x="132" y="425">有失敗？</text>
+                <text class="svg-small" x="316" y="414">回 Build</text>
+                <text class="svg-small" x="316" y="436">修正並重跑</text>
+                <text class="svg-emphasis" x="132" y="512">阿哲核對證據</text>
+                <text x="132" y="537">合併到 <tspan class="svg-code">main</tspan></text>
+              </g>
+              <g class="svg-small svg-muted">
+                <text x="244" y="116" text-anchor="middle">是</text>
+                <text x="142" y="184">否</text>
+                <text x="244" y="410" text-anchor="middle">是</text>
+                <text x="142" y="478">否</text>
+              </g>
+            </svg>
+            <figcaption>每個菱形都標出兩條路。Important 修正後回到審查確認，完整檢查失敗則回 Build。</figcaption>
+          </figure>
+          <table class="comparison review-comparison" aria-label="reviewer 三個面向這次的發現">
+            <thead>
+              <tr><th scope="col">reviewer 的三遍</th><th scope="col">這次的發現</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">功能與錯誤處理</th><td>無</td></tr>
+              <tr><th scope="row">安全性</th><td>無</td></tr>
+              <tr><th scope="row">符合規格、計畫與標準</th><td>1 項 Important。<code>frontend/src/domain.ts</code> 的階段表仍是 75：從議價欄新增商機時表單預填 75%，編輯時切到議價顯示 75%、存入 60%。違反 <code>pipeline.md</code>「同一套階段變更規則用於表單與看板」與 <code>STANDARDS.md</code> 第 1 條。</td></tr>
+            </tbody>
+          </table>
+          <p>修正：前端表改為 60，補一條修正前會失敗的 Vitest 測試「從議價欄新增商機時預填 60%」。這條測試由 <code>check:quick</code> 執行，之後每回合與每次推送都會跑。</p>
+          <details>
+            <summary>為什麼三層自動檢查都是綠的</summary>
+            <p>看板移動與表單儲存都由後端的 <code>stage_values()</code> 決定機率，端對端測試拖放後看到的是伺服器回的 60%。前端表只用在表單預填與停用欄位的顯示，既有測試對這兩處的期望值取自同一張前端表，所以跟著一起錯。<a href="../docs/REVIEW.md">審查政策</a> · <a href="week1day5-claude-code.html#step-13">Day 5 審查分支並依發現改善 harness</a></p>
+          </details>
+
+          <h3 id="stage-return">練習二｜這個失敗該回哪一階段</h3>
+          <p>四種情況，各回到哪一階段、重新收集什麼證據？</p>
+          <ol>
+            <li>pre-commit 擋下一個長得像金鑰的字串。</li>
+            <li>Playwright 的拖放測試在完整檢查失敗。</li>
+            <li>reviewer 回報一項 Important。</li>
+            <li>合併後 <code>main</code> 的 CI 失敗。</li>
+          </ol>
+          <details>
+            <summary>核對四種情況</summary>
+            <ol>
+              <li>不回任何階段。把那個值移到 Git 忽略的 <code>.env</code> 再提交；真的是金鑰就先撤銷。</li>
+              <li>回 Build。修正後重跑完整檢查，再重新驗收。<a href="project-development-flow.html#test">舊頁的 Test 判準</a></li>
+              <li>留在 Deploy。修正、重跑受影響的測試，再請 reviewer 確認該項已解決。<a href="project-development-flow.html#review">舊頁的審查判準</a></li>
+              <li>開一條修正分支，走同一套流程，合併後確認 <code>main</code> 的新提交通過。<a href="project-development-flow.html#merge">舊頁的合併判準</a></li>
+            </ol>
+            <p><a href="week1day3-claude-code.html#step-11">Day 3 寫審查政策</a> · <a href="week1day3-claude-code.html#step-12">Day 3 審查分支</a> · <a href="week1day5-claude-code.html#step-14">Day 5 等 CI 通過、合併並推送</a></p>
+          </details>
+        </section>
+
+        <section class="scene" id="improve" aria-labelledby="improve-title">
+          <h2 id="improve-title">讓下一次更順</h2>
+          <p>修正審查發現之後、合併之前，代理依 <code>docs/IMPROVE.md</code> 的四步回顧這次變更。回顧的結果寫回下一次變更最先讀的檔案：規則、審查政策、標準，或自動檢查。</p>
+          <figure class="diagram">
+            <!-- Loop. The hub is the harness every station writes back to. -->
+            <svg viewBox="0 0 384 384" role="img" aria-labelledby="improve-loop-title" aria-describedby="improve-loop-desc">
+              <title id="improve-loop-title">改善 harness 的循環</title>
+              <desc id="improve-loop-desc">六個站依 IMPROVE.md 的順序繞一圈：回顧問題、對照 Proof、決定寫到哪裡、確認檢查會跑回歸測試、移除過時內容、更新 IMPROVE.md。每一站把結果寫回中間的 harness 檔案，然後進入下一次變更。</desc>
+              <defs>
+                <marker id="loop-arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
+                </marker>
+              </defs>
+              <path class="boundary" d="M192 74 V158 M62 125 L126 162 M322 125 L258 162 M192 326 V242 M62 275 L126 238 M322 275 L258 238" />
+              <g class="edge" marker-end="url(#loop-arrow)">
+                <path d="M248 61.1 A150 150 0 0 1 304.7 101" />
+                <path d="M333 149 A150 150 0 0 1 333 251" />
+                <path d="M304.7 299 A150 150 0 0 1 248 339.2" />
+                <path d="M136 339.2 A150 150 0 0 1 79.3 299" />
+                <path d="M51 251 A150 150 0 0 1 51 149" />
+                <path d="M79.3 101 A150 150 0 0 1 136 61.1" />
+              </g>
+              <rect class="hub-node" x="112" y="164" width="160" height="72" rx="6" />
+              <rect class="node" x="136" y="26" width="112" height="48" rx="6" />
+              <rect class="node" x="266" y="101" width="112" height="48" rx="6" />
+              <rect class="focus-node" x="266" y="251" width="112" height="48" rx="6" />
+              <rect class="node" x="136" y="326" width="112" height="48" rx="6" />
+              <rect class="node" x="6" y="251" width="112" height="48" rx="6" />
+              <rect class="node" x="6" y="101" width="112" height="48" rx="6" />
+              <g text-anchor="middle">
+                <text class="svg-light svg-emphasis" x="192" y="196">harness 檔案</text>
+                <text class="svg-light svg-small" x="192" y="220">規則與檢查指令</text>
+              </g>
+              <g class="svg-small" text-anchor="middle">
+                <text x="192" y="45">回顧問題</text>
+                <text x="192" y="67">記重現條件</text>
+                <text x="322" y="120">對照計畫</text>
+                <text x="322" y="142">的 Proof</text>
+                <text class="svg-emphasis" x="322" y="270">決定寫到</text>
+                <text class="svg-emphasis" x="322" y="292">哪個檔案</text>
+                <text x="192" y="345">確認檢查</text>
+                <text x="192" y="367">跑回歸測試</text>
+                <text x="62" y="270">移除過時</text>
+                <text x="62" y="292">的內容</text>
+                <text x="62" y="120">更新</text>
+                <text class="svg-code" x="62" y="142">IMPROVE.md</text>
+              </g>
+              <text class="svg-small svg-muted" x="6" y="78">下一次變更</text>
+            </svg>
+            <figcaption>中間是 harness：<code>AGENTS.md</code>、<code>docs/REVIEW.md</code>、<code>docs/STANDARDS.md</code> 與檢查指令。每一站的結果都寫回這裡，更新 <code>IMPROVE.md</code> 後進入下一次變更。</figcaption>
+          </figure>
+          <table class="comparison improve-comparison" aria-label="IMPROVE.md 四步在這次變更的做法">
+            <thead>
+              <tr><th scope="col">IMPROVE 的步驟</th><th scope="col">這次做了什麼</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">1 · 回顧問題與重現條件</th><td>Important 的重現條件：從議價欄新增商機，表單預填 75%。對照 <code>plan.md</code>：Risks 有列前後端兩張表，Proof 沒有驗畫面。</td></tr>
+              <tr><th scope="row">2 · 決定寫到哪裡</th><td>第一次發生，工具不易偵測。<code>docs/REVIEW.md</code> 加一行：變更階段預設值時核對 <code>backend/schema.py</code> 與 <code>frontend/src/domain.ts</code>，並檢查表單預填。回歸測試已由 <code>check:quick</code> 執行。</td></tr>
+              <tr><th scope="row">3 · 移除過時內容</th><td>無。</td></tr>
+              <tr><th scope="row">4 · 更新 IMPROVE.md</th><td>加一列日期與這次的發現，供下一輪沿用。</td></tr>
+            </tbody>
+          </table>
+
+          <h3 id="finding-home">練習三｜這項發現該寫進哪個檔案</h3>
+          <p>依 <code>IMPROVE.md</code> 第 2 步：同一錯誤第二次發生、工具能測，就進自動檢查；其餘寫進 <code>AGENTS.md</code>、<code>docs/REVIEW.md</code> 或 <code>docs/STANDARDS.md</code>。四項發現各該寫到哪裡？</p>
+          <ol>
+            <li>前端的階段表忘了改，第一次發生。</li>
+            <li>下一次變更，同一類的兩張表遺漏又出現。</li>
+            <li>新增的 <code>migrations/</code> 目錄沒被 lint 與型別檢查涵蓋。</li>
+            <li>代理沒有先讀 <code>docs/spec.md</code> 就改了程式。</li>
+          </ol>
+          <details>
+            <summary>核對四項發現</summary>
+            <ol>
+              <li><code>docs/REVIEW.md</code> 加一條檢核，並保留回歸測試。</li>
+              <li>寫一個比對兩張表的測試或 lint 規則，納入 <code>check:quick</code>。</li>
+              <li>擴充工具設定與 pre-commit 的檔案範圍。這是 <code>IMPROVE.md</code> 裡 2026-11-28 multi-user 回顧的真實案例。</li>
+              <li><code>AGENTS.md</code> 已寫明閱讀順序，不再加規則。改這次的提示詞讓代理先讀入口，必要時在 <code>docs/REVIEW.md</code> 補一條核對規格的檢核。</li>
+            </ol>
+            <p><a href="../docs/IMPROVE.md">改善開發防護機制</a> · <a href="week1day4-claude-code.html#step-8">Day 4 把改善步驟寫入 harness</a> · <a href="week1day4-claude-code.html#step-15">Day 4 改善 harness、等待 CI 並合併</a> · <a href="project-development-flow.html#improve">舊頁的改善 harness</a></p>
+          </details>
+        </section>
+
+        <section class="scene" id="evolution" aria-labelledby="evolution-title">
+          <h2 id="evolution-title">流程怎麼長出來的</h2>
+          <p>本頁的流程是課程 Week 1 Day 5 的狀態。每一天都在前一天的流程上加一層，用來解決前一天遇到的問題。套用到自己的專案時，照同樣的順序加。</p>
+          <figure class="diagram">
+            <!-- Timeline. Week 1 Day 5 is the state this page describes. -->
+            <svg viewBox="0 0 384 356" role="img" aria-labelledby="flow-timeline-title" aria-describedby="flow-timeline-desc">
+              <title id="flow-timeline-title">課程七天各為流程加了什麼</title>
+              <desc id="flow-timeline-desc">Week 1 Day 3 六階段，Day 4 harness，Day 5 子代理與快速 CI，Week 2 Day 1 worktree 練習，Day 2 團隊交付，Day 3 大型程式庫，Day 4 軟體工廠。本頁描述 Week 1 Day 5 的狀態。</desc>
+              <rect x="4" y="106" width="376" height="52" rx="6" fill="var(--diagram-wash)" />
+              <path class="guide" d="M32 36 V324" />
+              <circle class="node" cx="32" cy="36" r="14" />
+              <circle class="node" cx="32" cy="84" r="14" />
+              <circle class="focus-node" cx="32" cy="132" r="14" />
+              <circle class="node" cx="32" cy="180" r="6" />
+              <circle class="node" cx="32" cy="228" r="14" />
+              <circle class="node" cx="32" cy="276" r="14" />
+              <circle class="node" cx="32" cy="324" r="14" />
+              <g class="svg-emphasis">
+                <text x="72" y="29">W1D3 · 六階段</text>
+                <text x="72" y="77">W1D4 · harness</text>
+                <text x="72" y="125">W1D5 · 子代理與快速 CI</text>
+                <text x="72" y="221">W2D2 · 團隊交付</text>
+                <text x="72" y="269">W2D3 · 大型程式庫</text>
+                <text x="72" y="317">W2D4 · 軟體工廠</text>
+              </g>
+              <g class="svg-small svg-muted">
+                <text x="72" y="53">intent、spec、plan、審查政策</text>
+                <text x="72" y="101">標準、檢查指令、hooks、CI、IMPROVE</text>
+                <text x="72" y="149">reviewer、ui-check、Render</text>
+                <text x="72" y="185">W2D1 · worktree 練習</text>
+                <text x="72" y="245">lead 先準備 main、worktree 並行</text>
+                <text x="72" y="293">測試並行、鎖定測試、資安邊界</text>
+                <text x="72" y="341">共用代理、工廠、merging agent</text>
+                <text x="376" y="125" text-anchor="end">本頁的流程</text>
+              </g>
+            </svg>
+            <figcaption>本 repo 做到 Week 1 Day 5，Render 的線上驗收還沒完成。Week 2 的做法目前只有筆記，沒有在本 repo 執行。</figcaption>
+          </figure>
+          <table class="comparison day-comparison" aria-label="課程各天為流程加了什麼、解決什麼問題">
+            <thead>
+              <tr><th scope="col">課程日</th><th scope="col">流程多了什麼</th><th scope="col">為了解決什麼</th><th scope="col">筆記</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">W1D3</th><td>六階段、<code>npm test</code>、手寫審查政策</td><td>從一段意圖做出可驗收的 MVP</td><td><a href="week1day3-claude-code.html">Day 3 建置 MVP</a></td></tr>
+              <tr><th scope="row">W1D4</th><td><code>AGENTS.md</code>、<code>STANDARDS.md</code>、<code>check</code> 與 <code>check:quick</code>、pre-commit、Stop hook、CI、<code>IMPROVE.md</code></td><td>規則與檢查寫進 repo，不靠聊天紀錄</td><td><a href="week1day4-claude-code.html">Day 4 Harness</a></td></tr>
+              <tr><th scope="row">W1D5</th><td>reviewer 與 ui-check 子代理、CI 只跑快速檢查、Render</td><td>審查換一個模型與工作階段；CI 每次約 15 分鐘，改為只跑快速檢查</td><td><a href="week1day5-claude-code.html">Day 5 子代理與上線</a></td></tr>
+              <tr><th scope="row">W2D1</th><td>Git worktree 練習</td><td>多個分支同時在不同目錄工作</td><td><a href="week2day1.html">Day 1 筆記</a></td></tr>
+              <tr><th scope="row">W2D2</th><td>lead 先準備 <code>main</code>、worktree 並行、lead 合併</td><td>多人同時改一個 repo</td><td><a href="week2day2-story.html">Day 2 故事</a></td></tr>
+              <tr><th scope="row">W2D3</th><td>測試並行與鎖定、重構前的特徵測試、資安邊界</td><td>大型程式庫與偶發失敗</td><td><a href="week2day3-story.html">Day 3 故事</a></td></tr>
+              <tr><th scope="row">W2D4</th><td>共用代理、工廠、merging agent</td><td>代理在雲端從 issue 做到 PR</td><td><a href="week2day4-story.html">Day 4 故事</a></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="scene" id="your-turn" aria-labelledby="your-turn-title">
+          <h2 id="your-turn-title">換你接手</h2>
+          <p>照這個順序把流程搬到自己的專案。文件可以從本 repo 複製後改成自己的內容，檢查指令換成專案的。</p>
+          <figure class="diagram">
+            <!-- Steps. The first full pass through the six stages is the step that proves the setup. -->
+            <svg viewBox="0 0 384 324" role="img" aria-labelledby="adopt-steps-title" aria-describedby="adopt-steps-desc">
+              <title id="adopt-steps-title">套用到自己專案的五步</title>
+              <desc id="adopt-steps-desc">先複製五份文件，再定義快速與完整兩條檢查指令，接上 pre-commit 與 CI，用一項小變更走一次六階段，最後回顧並把發現寫回 harness。</desc>
+              <rect x="4" y="196" width="376" height="64" rx="6" fill="var(--diagram-wash)" />
+              <path class="guide" d="M32 36 V292" />
+              <circle class="node" cx="32" cy="36" r="18" />
+              <circle class="node" cx="32" cy="100" r="18" />
+              <circle class="node" cx="32" cy="164" r="18" />
+              <circle class="focus-node" cx="32" cy="228" r="18" />
+              <circle class="node" cx="32" cy="292" r="18" />
+              <g text-anchor="middle">
+                <text class="svg-code" x="32" y="43">01</text>
+                <text class="svg-code" x="32" y="107">02</text>
+                <text class="svg-code" x="32" y="171">03</text>
+                <text class="svg-code svg-emphasis" x="32" y="235">04</text>
+                <text class="svg-code" x="32" y="299">05</text>
+              </g>
+              <g class="svg-emphasis">
+                <text x="72" y="28">複製五份文件</text>
+                <text x="72" y="92">定義兩條檢查指令</text>
+                <text x="72" y="156">接上 hook 與 CI</text>
+                <text x="72" y="220">走一次六階段</text>
+                <text x="72" y="284">回顧並寫回 harness</text>
+              </g>
+              <g class="svg-muted">
+                <text x="72" y="54">入口、規格、標準、審查、改善</text>
+                <text x="72" y="118">快速版給每回合，完整版給合併前</text>
+                <text x="72" y="182">提交前、回合結束、推送各跑一次</text>
+                <text x="72" y="246">一項小變更，每階段留一筆提交</text>
+                <text x="72" y="310">把審查發現寫進規則或自動檢查</text>
+              </g>
+            </svg>
+            <figcaption>五份文件是 <code>AGENTS.md</code>、<code>docs/spec.md</code>、<code>docs/STANDARDS.md</code>、<code>docs/REVIEW.md</code>、<code>docs/IMPROVE.md</code>。第 4 步選一項小變更，每個階段留一筆提交。<a href="project-development-flow.html#workflow-template">舊頁的 Markdown 檢核表</a></figcaption>
+          </figure>
+          <details>
+            <summary>CI 綠了、reviewer 沒有 Important，阿哲合併前還看哪三樣</summary>
+            <p>intent 的成功標準是否都對到 Proof 與測試結果；審查修正的提交與 <code>review.md</code>；本機 <code>npm run check</code> 的紀錄是否為同一個提交雜湊。</p>
+          </details>
+          <details>
+            <summary>沒有子代理也沒有 CI，今天先做哪三件</summary>
+            <p>寫 intent 與 Proof；定一條完整檢查指令；開一個新的工作階段，依 <code>docs/REVIEW.md</code> 審查分支差異。<a href="project-development-flow.html#review">舊頁的審查步驟</a></p>
+          </details>
+          <details>
+            <summary>選做｜到 repo 讀一次真實的紀錄</summary>
+            <ul>
+              <li><code>docs/changes/multi-user/</code> 的 <code>intent.md</code>、<code>plan.md</code>、<code>review.md</code>，對照本頁的 Plan、Build 與 Deploy。</li>
+              <li><code>docs/IMPROVE.md</code> 的 2026-11-28 回顧表，看四項發現各寫到哪裡。</li>
+              <li><code>git log --oneline</code> 裡 2026-11-27 到 11-28 的階段提交，對照本頁的 Git 圖。</li>
+            </ul>
+          </details>
+        </section>
+      </article>
+    </main>
+
+    <footer class="sources reading" aria-labelledby="sources-title">
+      <h2 id="sources-title">講義與專案紀錄</h2>
+      <p>改編自 Ed Donner 課程 Week 1 Day 3 至 Day 5 的講義與本 repo 的建置紀錄。阿哲、佳穎、分支 <code>negotiation-probability</code>、60% 的變更與審查發現為教學改編，沒有在本 repo 執行。檔案路徑、指令、hooks、CI 與提交訊息格式取自本 repo 現況。</p>
+      <ul>
+        <li><a href="project-development-flow.html">專案開發流程速查</a>：檢核表、環境設定與各步驟的完成判準</li>
+        <li><a href="../AGENTS.md">AGENTS.md</a> · <a href="../docs/REVIEW.md">審查政策</a> · <a href="../docs/IMPROVE.md">改善開發防護機制</a> · <a href="../docs/STANDARDS.md">程式撰寫標準</a></li>
+        <li><a href="week1day3-claude-code.html">Day 3 建置 MVP</a> · <a href="week1day4-claude-code.html">Day 4 Harness 與深色模式</a> · <a href="week1day5-claude-code.html">Day 5 子代理、多人共用與上線</a> · <a href="../course/for_agents/AGENT_GUIDE_WEEK1.md#day-4-harness-engineering">Week 1 課程指南的 Day 4</a></li>
+        <li><a href="week2day4-story.html">Week 2 Day 4 的故事</a>：同一群人物在軟體工廠的一天</li>
+        <li><a href="https://diagramdesign.dev/#top">Diagram Design 圖型與設計規則</a></li>
+      </ul>
+      <p><a href="#top">回到開頭</a></p>
+    </footer>
+  </body>
+</html>

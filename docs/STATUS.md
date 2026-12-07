@@ -1,5 +1,10 @@
 # 專案進度
 
+## 2026-12-07｜新增專案開發流程故事版
+
+- 學員反應純文字的流程速查讀不進去，新增圖解優先的 [專案開發流程故事版](../notes/project-development-flow-story.html)。沿用 Day 4 故事頁的版型與佳穎、阿哲，用一項虛構的小變更（議價階段預設成交機率 75% 改 60%）走完六階段。十張依 Diagram Design 選型的內嵌 SVG：六階段 Steps、代理讀的檔案 Tree、成功標準對規格與測試的 Requirement traceability、四個角色九步交接的 Swimlane、分支九筆提交的 Git graph、四層檢查的 Layer stack、Deploy 的 Flowchart、IMPROVE 四步的 Loop、課程七天演進的 Timeline，以及套用五步的 Steps。七張表整理檔案讀寫、提交訊息、檢查層、審查發現、IMPROVE 步驟與課程演進，三個練習附可展開的答案。範例對照 `backend/schema.py` 與 `frontend/src/domain.ts` 各有一份階段表的現況，頁尾標明人物與變更為教學改編。舊頁保留為檢核表，加入圖解版入口與 `id="improve"`；Week 1 Day 4、Day 5 筆記的速查列與 Day 4 故事頁尾加入連結。
+- 以腳本核對五頁共 342 個頁內與跨檔連結、id 不重複及十張 SVG 的 title 與 desc。用 Chrome 經本機靜態伺服器在 320、390、768、1280px 量測：頁面無橫向溢出，十張圖的每段文字都在所屬方框與 viewBox 內且互不重疊；320px 時最小字為 12.8px。逐張截圖目視十張圖與開場。鍵盤可開關展開區塊，舊頁的複製按鈕與新連結在 320px 可見。`UV_NO_CACHE=1 npm run check` 通過格式、lint、型別、機密掃描及全部 99 項測試，包含 40 項 Vitest、39 項 pytest 及 20 項 Playwright。
+
 ## 2026-12-07｜新增 Week 2 Day 4 三個頁內練習
 
 - 依課程投影片和學員回饋，讓學員追一張 NT$1,100 發票在四份報表中的變化，對照代理審查的三項重要發現與本機完整檢查的八項測試失敗，再用條件流程圖練習決定誰能核准兩種 PR。以同一個收入連結功能比較五個採用層級，把團隊估計與職缺樣本放入展開區塊，並保留 checkpoint 選做入口。[Day 4 三個練習](../notes/week2day4-story.html#takeaways-title)
